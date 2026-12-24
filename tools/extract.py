@@ -1,5 +1,6 @@
 """AI 답변 글에서 접수 시기와 마감일을 뽑는다. 사람이 고르거나 고쳐 적지 않는다."""
 import re
+from urllib.parse import urlparse
 
 DATE = r"(?:(20\d\d)\s*[년.]\s*|(2\d)\.)?(\d{1,2})(?:월\s*|[./])(\d{1,2})일?"
 UNTIL = re.compile(rf"(?:접수|마감)[^\n]{{0,60}}?(?:[~∼]\s*{DATE}|{DATE}(?:\s*오[전후]\s*\d+시)?(?:까지|입니다))")
@@ -36,3 +37,14 @@ def deadline(text, race, races, week):
             year = int(y or (f"20{yy}" if yy else week[:4]))
             iso = f"{year}-{int(mo):02}-{int(d):02}"
             return iso if y or yy or iso >= week else f"{year + 1}{iso[4:]}"
+
+
+host = lambda url: re.sub(r"^(www|m)\.", "", urlparse(url or "").netloc)
+BLOG = re.compile(r"(^|\.)(blog\.\w+|tistory|cafe\.naver|cafe\.daum|brunch|velog|blogspot|wordpress)\b")
+
+
+def sources(citations, races):
+    """답변 하나가 인용한 페이지 수, 그중 블로그·카페 수, 홈페이지를 인용한 대회들."""
+    hosts = [host(u) for u in {c["url"] for c in citations or []}]
+    official = {r["id"]: host(r["official"]) for r in races if r["official"]}
+    return dict(n=len(hosts), blog=sum(bool(BLOG.search(x)) for x in hosts), home=sum(x in official.values() for x in hosts), races=[i for i, x in official.items() if x in hosts])

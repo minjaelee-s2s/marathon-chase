@@ -2,7 +2,7 @@
 
 사용: GENRANK_API_KEY=... python3 tools/update.py
 쓰는 경로: /runs (확정된 주), /questions/{slug}/results (주별 답변)
-답변 원문은 저장하지 않는다. 확인한 대회가 어느 AI 답변에 나왔는지, 그 답변이 말한 접수 시기와 마감일만 남긴다.
+답변 원문은 저장하지 않는다. 확인한 대회가 어느 AI 답변에 나왔는지, 그 답변이 말한 접수 시기와 마감일, 인용한 페이지 수만 남긴다.
 """
 import json
 import os
@@ -16,7 +16,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from extract import deadline, timing
+from extract import deadline, sources, timing
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = os.environ.get("GENRANK_BASE", "https://www.genrank.com/api/v2")
@@ -64,7 +64,7 @@ def summarize(d, races):
         slugs[race["id"]] = Counter(e["slug"] for _, e in hits)
     said = {x["id"]: [[i, t] for i in found[x["id"]] if (t := deadline(ok[i]["response_text"], x, races, d["week_start"]))] for x in races}
     when = [dict(i=i, **t) for i, r in enumerate(ok) if (t := timing(r["response_text"]))]
-    return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found, said=said, timing=when), slugs
+    return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found, said=said, timing=when, cites=[sources(r.get("citations"), races) for r in ok]), slugs
 
 
 def main():

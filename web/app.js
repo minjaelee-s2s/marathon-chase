@@ -1,5 +1,5 @@
 import { GOAL_MIN, LENGTH, STEP_M, StepDetector, cadence, finishMin, needSpm, setup, speedOf, tick } from "./game.js";
-import { DISPLAY, Scene, status } from "./scene.js";
+import { DISPLAY, Scene, drawCard, status } from "./scene.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -45,7 +45,7 @@ function pick() {
   return { ...setup(data.races, now), gone: mine.gone, notyet: mine.notyet, borrowed: true };
 }
 
-document.fonts?.load(`20px ${DISPLAY}`, data.races.map(r => r.name + r.short.join("")).join("") + "일전0123456789").catch(() => {}); // 못 받으면 기본 글꼴로 그린다
+document.fonts?.load(`20px ${DISPLAY}`, data.races.map(r => r.name + r.short.join("")).join("") + "일전0123456789시간분약곳을잡았어요모두놓쳤접수마감추격전내완주페이지중홈는개뿐인용한").catch(() => {}); // 못 받으면 기본 글꼴로 그린다
 let view = "intro", s = pick();
 let gapBox = null, steps = [], detector, mode, last = 0, clock = 0, began = 0, pace = 0, sayUntil = 0, sensorSeen, lock;
 
@@ -55,9 +55,9 @@ function intro() {
   const g = group(), a = el("a", g && !g.late ? `답변 ${g.total}개` : `답변 ${g ? g.total : data.total}개 중 ${g ? g.late : data.late}개`); a.href = "q/first-10k/";
   const n = s.open.length;
   const go = !n ? "지금 접수 중인 대회는 없습니다." : s.borrowed ? `이 AI가 댄 대회 중 지금 신청되는 곳은 없어, 다른 AI가 댄 ${n}곳을 뛰어서 잡습니다.` : `지금 신청되는 ${n}곳을 뛰어서 잡으세요.`;
-  if (!g && data.plan) {
-    const p = data.plan; a.textContent = `대회 ${p.min}~${p.max}개월 전`; a.href = "when/";
-    $("lead").replaceChildren(`AI 답변 ${p.answers}개는 마라톤 접수가 `, a, `에 열린다고 했습니다. 그때 가면 확인한 ${p.all} 정규 접수가 끝났습니다. ${go}`);
+  if (!g && data.cites) {
+    a.textContent = `${data.cites.home}개`; a.href = "sources/";
+    $("lead").replaceChildren(`AI가 인용한 페이지 ${data.cites.n}개 중 대회 홈페이지는 `, a, `뿐입니다. 답변 ${data.total}개 중 ${data.late}개에는 접수일이 지난 대회가 나왔습니다. ${go}`);
   } else if (g && data.plan && g.plan > g.late) {
     const p = data.plan; a.textContent = `답변 ${g.total}개 중 ${g.plan}개`; a.href = "when/";
     $("lead").replaceChildren(`첫 10km 대회를 ${g.label}에 물었더니 `, a, `가 접수는 대회 ${p.min}~${p.max}개월 전에 열린다고 했습니다. 그때 가면 확인한 ${p.all} 정규 접수가 끝났습니다. ${go}`);
@@ -167,6 +167,8 @@ function finish() {
   const known = mode === "run" && beatTime >= 10, avg = Math.round(beat / beatTime);
   $("mypace").hidden = !known;
   if (known) $("mypace").replaceChildren(el("b", `10km 약 ${hm(finishMin(avg, cm))}`), `평균 1분에 ${avg}걸음, 한 걸음 ${cm}cm로 계산한 추정 페이스입니다. 목표는 ${hm(GOAL_MIN)}입니다.`);
+  drawCard($("card"), { time: known ? hm(finishMin(avg, cm)) : null, got: got.map(r => r.name), cites: data.cites });
+  $("card").setAttribute("aria-label", `내 배번 그림: ${known ? `10km ${hm(finishMin(avg, cm))}, ` : ""}${got.map(r => r.name).join(", ") || "잡은 대회 없음"}`);
   const g = group();
   $("aiNote").textContent = g ? (s.borrowed ? `${g.label} 답변 ${g.total}개에는 지금 신청되는 대회가 없어 다른 AI가 댄 대회로 뛰었습니다.` : `${g.label} 답변 ${g.total}개에 나온 대회로 뛰었습니다.`) : `모든 AI 답변 ${data.total}개에 나온 대회로 뛰었습니다.`;
   store.caught = [...new Set([...got.map(r => r.id), ...store.caught])].slice(0, 6); save();
@@ -228,11 +230,13 @@ $("beat").onclick = async () => {
 };
 $("share").onclick = async () => {
   const got = s.open.filter(r => r.caught).map(r => r.name), url = new URL("./", location.href).href;
-  const ran = mode === "run" && beatTime >= 10 ? `10km를 ${hm(finishMin(Math.round(beat / beatTime), cm))}에 뛰는 박자로 ` : "", p = data.plan;
+  const ran = mode === "run" && beatTime >= 10 ? `10km를 ${hm(finishMin(Math.round(beat / beatTime), cm))}에 뛰는 박자로 ` : "", c = data.cites;
   const text = [got.length ? `${ran}10km 대회 ${got.length}곳을 마감 전에 잡았어요: ${got.join(", ")}.` : "10km 대회를 모두 놓쳤어요. 대신 잡아 주세요.",
-    p ? `AI 말대로 대회 ${p.max}개월 전에 신청하러 가면 확인한 ${p.all} 정규 접수가 끝났어요.` : ""].filter(Boolean).join("\n");
+    c ? `AI가 인용한 페이지 ${c.n}개 중 대회 홈페이지는 ${c.home}개뿐이었어요.` : ""].filter(Boolean).join("\n");
   try {
-    if (navigator.share) await navigator.share({ title: "접수 마감 추격전", text, url });
+    const blob = await new Promise(ok => $("card").toBlob(ok, "image/png")), files = [new File([blob], "marathon-chase.png", { type: "image/png" })];
+    if (navigator.canShare?.({ files })) await navigator.share({ files, title: "접수 마감 추격전", text: `${text}\n${url}` });
+    else if (navigator.share) await navigator.share({ title: "접수 마감 추격전", text, url });
     else { await navigator.clipboard.writeText(`${text}\n${url}`); $("share").textContent = "복사했습니다"; }
   } catch (e) { if (e.name !== "AbortError") $("share").textContent = "보내지 못했습니다. 주소를 직접 복사하세요"; }
 };

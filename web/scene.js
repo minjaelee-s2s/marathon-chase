@@ -156,4 +156,24 @@ export class Scene {
   }
 }
 
+// 보내기 좋은 결과 그림: 달리기 배번 한 장. 안전핀 구멍, 초록 머리띠, 가운데 큰 기록
+export function drawCard(cv, { time, got, cites }) {
+  const W = cv.width = 1080, H = cv.height = 1080, g = cv.getContext("2d");
+  const fit = (text, x, y, max, room, color, font = DISPLAY, weight = 400) => { let f = max; g.font = `${weight} ${f}px ${font}`; const w = g.measureText(text).width; if (w > room) { f *= room / w; g.font = `${weight} ${f}px ${font}`; } g.fillStyle = color; g.fillText(text, x, y); };
+  g.fillStyle = LIME; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? "#fff" : FIELD; const y = 40 + i * 124; g.beginPath(); g.moveTo(-40, y); g.lineTo(W + 40, y - 150); g.lineTo(W + 40, y - 130 + (i % 2 ? 0 : 26)); g.lineTo(-40, y + 14 + (i % 2 ? 0 : 20)); g.fill(); }
+  const x = 70, y = 90, w = W - 140, h = H - 180;
+  g.fillStyle = "#fff"; g.fillRect(x, y, w, h); g.fillStyle = FIELD; g.fillRect(x, y, w, 170); g.fillStyle = GO; g.fillRect(x, y + h - 120, w, 120);
+  for (const px of [x + 34, x + w - 34]) for (const py of [y + 34, y + h - 34]) { g.fillStyle = INK; g.beginPath(); g.arc(px, py, 11, 0, 7); g.fill(); }
+  g.textAlign = "center"; g.textBaseline = "middle";
+  fit("접수 마감 추격전", W / 2, y + 90, 100, w - 150, "#fff");
+  fit(time ? "내 10km 예상 기록" : "마감 전에 잡은 10km 대회", W / 2, y + 235, 44, w - 100, INK, TEXT, 700);
+  fit(time ?? (got.length ? `${got.length}곳` : "0곳"), W / 2, y + 370, 240, w - 90, INK);
+  const names = got.length ? got : ["다음엔 꼭 잡을게요"], size = Math.min(62, 208 / names.length);
+  if (time) fit(got.length ? `마감 전에 ${got.length}곳을 잡았어요` : "모두 놓쳤어요", W / 2, y + 515, 40, w - 100, INK, TEXT, 700);
+  names.slice(0, 4).forEach((n, i) => fit(n, W / 2, y + 555 + size / 2 + i * size * 1.02, size, w - 120, "#c23a00"));
+  fit(cites ? `AI가 인용한 ${cites.n}쪽 중 대회 홈페이지는 ${cites.home}쪽` : "지금 신청되는 대회를 뛰어서 잡기", W / 2, y + h - 76, 46, w - 130, INK);
+  fit("출처: GenRank.com", W / 2, y + h - 30, 26, w, INK, TEXT, 700);
+}
+
 export const status = r => r.label ? r.label : r.left === null ? "추가 접수 중" : r.left <= 1 ? "곧 마감" : `마감 ${r.left}일 전`;

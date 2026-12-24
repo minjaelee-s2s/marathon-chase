@@ -48,16 +48,22 @@ test("첫 화면의 늦은 대회 수가 자료로 다시 계산한 값과 같�
   const late = known.filter(r => { const d = new Date(r.race + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() - months); return d > new Date(r.end + "T00:00:00Z"); });
   const home = readFileSync(join(docs, "index.html"), "utf8").replace(/<[^>]+>/g, "");
   const all = late.length === known.length ? `${known.length}곳 모두` : `${known.length}곳 중 ${late.length}곳은`, readme = readFileSync(join(root, "README.md"), "utf8");
-  assert.ok(home.includes(`대회 ${span}개월 전`) && home.includes(`${n}개가 “대회 ${span}개월 전”`)); assert.ok(home.includes(`${all} 정규 접수가 끝났습니다`)); assert.ok(readme.includes(`${all} 정규 접수가 끝나 있다`));
+  assert.ok(home.includes(`대회 ${span}개월 전에 열린다고 한 답변도 ${n}개`)); assert.ok(home.includes(`${all} 정규 접수가 끝났습니다`)); assert.ok(readme.includes(`${all} 정규 접수가 끝나 있다`));
 });
 test("접수 시기를 말한 답이 없거나 다른 시기가 가장 많아져도 화면이 만들어진다", () => {
   const dir = mkdtempSync(join(tmpdir(), "chase-")), f = join(dir, "data/answers.json");
   try {
     for (const d of ["data", "tools", "web"]) cpSync(join(root, d), join(dir, d), { recursive: true }); cpSync(join(root, "README.md"), join(dir, "README.md"));
     const make = change => { const a = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")); for (const q of a.questions) for (const w of Object.values(q.weeks)) w.timing = change(w.timing); writeFileSync(f, JSON.stringify(a)); execFileSync("python3", [join(dir, "tools/build.py")]); return readFileSync(join(dir, "docs/index.html"), "utf8"); };
-    const none = make(() => []); assert.ok(!/when\/|0개월|\{\{/.test(none)); assert.match(none, /접수일이 지난 대회가 나왔습니다/);
+    const none = make(() => []); assert.ok(!/when\/|0개월|\{\{/.test(none));
     make(ts => ts.map(t => ({ ...t, min: 9, max: 10 }))); const when = readFileSync(join(dir, "docs/when/index.html"), "utf8");
     assert.match(when, /9~10개월 전/); assert.ok(!when.includes("열린 날(")); // 서울보다 일찍 잡은 답이면 "모두 늦다"고 쓰지 않는다
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 test("오탈자: 받침 있는 날짜 뒤에 였습니다를 붙이지 않는다", () => { for (const { f, t } of pages) assert.ok(!/일였습니다/.test(t), f); });
+test("인용한 페이지 수가 화면·설명서·자료에서 같다", () => {
+  const { questions } = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")), all = questions.flatMap(q => Object.values(q.weeks).flatMap(w => { assert.equal(w.cites.length, w.models.length); return w.cites; }));
+  const [n, home] = ["n", "home"].map(k => all.reduce((s, c) => s + c[k], 0));
+  for (const f of ["docs/index.html", "docs/sources/index.html"]) { const t = readFileSync(join(root, f), "utf8"); assert.ok(t.replace(/<[^>]+>/g, "").includes(`${n}쪽 중 대회 홈페이지는 ${home}쪽`)); assert.equal(t.match(/<div aria-hidden="true">(<i.*?)<\/div>/)[1].match(/<i /g).length, n); }
+  assert.ok(readFileSync(join(root, "README.md"), "utf8").includes(`인용 ${n}개 중 대회 공식 홈페이지는 ${home}개`));
+});

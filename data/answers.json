@@ -50,7 +50,51 @@
       "chuncheon": [],
       "gyeongju": []
      },
-     "timing": []
+     "timing": [],
+     "cites": [
+      {
+       "n": 4,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 2,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 9,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      }
+     ]
     },
     "2026-11-01": {
      "models": [
@@ -120,6 +164,62 @@
        "max": 3,
        "text": "대회 개최 2~3개월 전부터 접수를 시작하니"
       }
+     ],
+     "cites": [
+      {
+       "n": 7,
+       "blog": 0,
+       "home": 1,
+       "races": [
+        "seoul"
+       ]
+      },
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 0,
+       "home": 1,
+       "races": [
+        "incheon"
+       ]
+      },
+      {
+       "n": 8,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 8,
+       "blog": 2,
+       "home": 1,
+       "races": [
+        "jtbc"
+       ]
+      },
+      {
+       "n": 6,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 6,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      }
      ]
     },
     "2026-11-08": {
@@ -179,6 +279,53 @@
        "min": 2,
        "max": 3,
        "text": "접수는 보통 대회일 2~3개월 전에 열리고"
+      }
+     ],
+     "cites": [
+      {
+       "n": 5,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 0,
+       "home": 2,
+       "races": [
+        "seoul",
+        "bucheon"
+       ]
+      },
+      {
+       "n": 9,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 7,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 7,
+       "blog": 7,
+       "home": 0,
+       "races": []
       }
      ]
     },
@@ -249,6 +396,54 @@
        "max": 3,
        "text": "시기: 보통 대회일 2~3개월 전 접수 시작"
       }
+     ],
+     "cites": [
+      {
+       "n": 4,
+       "blog": 0,
+       "home": 1,
+       "races": [
+        "daegu"
+       ]
+      },
+      {
+       "n": 8,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 2,
+       "blog": 0,
+       "home": 1,
+       "races": [
+        "bucheon"
+       ]
+      },
+      {
+       "n": 7,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      }
      ]
     },
     "2026-11-22": {
@@ -313,6 +508,59 @@
        "min": 2,
        "max": 3,
        "text": "인기 대회는 2~3개월 전에 접수하며"
+      }
+     ],
+     "cites": [
+      {
+       "n": 2,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 1,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 2,
+       "blog": 0,
+       "home": 2,
+       "races": [
+        "seoul",
+        "bucheon"
+       ]
+      },
+      {
+       "n": 8,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 11,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 10,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 8,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 6,
+       "home": 0,
+       "races": []
       }
      ]
     },
@@ -398,6 +646,58 @@
        "max": 5,
        "text": "대회는 보통 대회 3~5개월 전에 접수가 열리며"
       }
+     ],
+     "cites": [
+      {
+       "n": 6,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 0,
+       "home": 1,
+       "races": [
+        "bucheon"
+       ]
+      },
+      {
+       "n": 9,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 8,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 6,
+       "home": 0,
+       "races": []
+      }
      ]
     },
     "2026-12-06": {
@@ -459,7 +759,47 @@
       "chuncheon": [],
       "gyeongju": []
      },
-     "timing": []
+     "timing": [],
+     "cites": [
+      {
+       "n": 5,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 1,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 0,
+       "home": 1,
+       "races": [
+        "bucheon"
+       ]
+      },
+      {
+       "n": 13,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 6,
+       "home": 0,
+       "races": []
+      }
+     ]
     },
     "2026-12-13": {
      "models": [
@@ -538,7 +878,47 @@
       "chuncheon": [],
       "gyeongju": []
      },
-     "timing": []
+     "timing": [],
+     "cites": [
+      {
+       "n": 6,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 1,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 2,
+       "blog": 0,
+       "home": 1,
+       "races": [
+        "bucheon"
+       ]
+      },
+      {
+       "n": 6,
+       "blog": 1,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      }
+     ]
     },
     "2026-12-20": {
      "models": [
@@ -613,7 +993,48 @@
       "chuncheon": [],
       "gyeongju": []
      },
-     "timing": []
+     "timing": [],
+     "cites": [
+      {
+       "n": 7,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 1,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 0,
+       "home": 2,
+       "races": [
+        "seoul",
+        "gijang"
+       ]
+      },
+      {
+       "n": 4,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 6,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      }
+     ]
     }
    },
    "slugs": {
@@ -754,6 +1175,60 @@
        "max": 6,
        "text": "보통 대회 개최 3~6개월 전에 접수를 시작하므로"
       }
+     ],
+     "cites": [
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 0,
+       "home": 1,
+       "races": [
+        "jtbc"
+       ]
+      },
+      {
+       "n": 4,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 7,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 7,
+       "blog": 4,
+       "home": 1,
+       "races": [
+        "seoul"
+       ]
+      },
+      {
+       "n": 3,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      }
      ]
     },
     "2026-11-01": {
@@ -833,7 +1308,60 @@
       "chuncheon": [],
       "gyeongju": []
      },
-     "timing": []
+     "timing": [],
+     "cites": [
+      {
+       "n": 2,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 0,
+       "home": 2,
+       "races": [
+        "jtbc",
+        "chuncheon"
+       ]
+      },
+      {
+       "n": 4,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 11,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      }
+     ]
     },
     "2026-11-08": {
      "models": [
@@ -909,7 +1437,59 @@
       "chuncheon": [],
       "gyeongju": []
      },
-     "timing": []
+     "timing": [],
+     "cites": [
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 0,
+       "home": 1,
+       "races": [
+        "jtbc"
+       ]
+      },
+      {
+       "n": 5,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 1,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 8,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      }
+     ]
     },
     "2026-11-15": {
      "models": [
@@ -983,7 +1563,60 @@
       "chuncheon": [],
       "gyeongju": []
      },
-     "timing": []
+     "timing": [],
+     "cites": [
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 9,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 0,
+       "home": 2,
+       "races": [
+        "seoul",
+        "jtbc"
+       ]
+      },
+      {
+       "n": 5,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 1,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 14,
+       "blog": 6,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      }
+     ]
     },
     "2026-11-22": {
      "models": [
@@ -1055,7 +1688,60 @@
       "chuncheon": [],
       "gyeongju": []
      },
-     "timing": []
+     "timing": [],
+     "cites": [
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 0,
+       "home": 2,
+       "races": [
+        "jtbc",
+        "chuncheon"
+       ]
+      },
+      {
+       "n": 5,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 11,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 7,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 7,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      }
+     ]
     },
     "2026-11-29": {
      "models": [
@@ -1131,7 +1817,57 @@
       "chuncheon": [],
       "gyeongju": []
      },
-     "timing": []
+     "timing": [],
+     "cites": [
+      {
+       "n": 2,
+       "blog": 1,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 9,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 2,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 11,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 9,
+       "blog": 8,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      }
+     ]
     },
     "2026-12-06": {
      "models": [
@@ -1204,6 +1940,46 @@
        "min": 4,
        "max": 8,
        "text": "개최일보다 4~8개월 일찍 접수를 시작하므로"
+      }
+     ],
+     "cites": [
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 7,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 2,
+       "blog": 0,
+       "home": 1,
+       "races": [
+        "jtbc"
+       ]
+      },
+      {
+       "n": 11,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 7,
+       "blog": 4,
+       "home": 0,
+       "races": []
       }
      ]
     },
@@ -1279,6 +2055,47 @@
        "max": 6,
        "text": "보통 대회일 기준 4~6개월 전에 접수가 시작되며"
       }
+     ],
+     "cites": [
+      {
+       "n": 1,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 9,
+       "blog": 5,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 0,
+       "home": 2,
+       "races": [
+        "jtbc",
+        "chuncheon"
+       ]
+      },
+      {
+       "n": 9,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 4,
+       "blog": 3,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      }
      ]
     },
     "2026-12-20": {
@@ -1351,6 +2168,47 @@
        "min": 3,
        "max": 6,
        "text": "보통 대회 개최 3~6개월 전에 접수를 시작하며"
+      }
+     ],
+     "cites": [
+      {
+       "n": 0,
+       "blog": 0,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 7,
+       "blog": 2,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 6,
+       "blog": 0,
+       "home": 2,
+       "races": [
+        "jtbc",
+        "chuncheon"
+       ]
+      },
+      {
+       "n": 4,
+       "blog": 1,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 5,
+       "blog": 4,
+       "home": 0,
+       "races": []
+      },
+      {
+       "n": 3,
+       "blog": 1,
+       "home": 0,
+       "races": []
       }
      ]
     }

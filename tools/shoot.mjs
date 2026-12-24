@@ -12,8 +12,8 @@ const type = { html: "text/html", js: "text/javascript", css: "text/css", json: 
 const LABEL = { open: "접수 중", extra: "추가 접수 중", closed: "접수일 지남", notyet: "다음 접수 안내 전", unverified: "공식 확인 못함" };
 const og = id => {
   const show = data.found?.[id.slice(2)], r = data.races.find(x => x.id === id), n = data.races.filter(x => ["open", "extra"].includes(x.state)).length;
-  const p = data.plan, extra = { when: ["접수는 언제 열리나", `AI가 말한 “대회 ${p?.min}~${p?.max}개월 전”`, `그때 가면 ${p?.all} 접수가 끝났습니다`], "q-first-10k": ["초보용 10km 대회", "AI에게 추천해 달라고 물었더니", "답변에 나온 대회 보기"], "q-famous": ["유명한 마라톤", "AI에게 어떤 대회가 유명한지 물었더니", "답변에 나온 대회 보기"] }[id];
-  const [big, mid, low] = extra ?? (r ? [r.name, `AI 답변 ${data.total}개 중 ${r.answers}개에 나온 대회`, LABEL[r.state]] : ["접수 마감 추격전", `AI 말대로 대회 ${p?.max}개월 전에 가면 ${p?.all} 접수가 끝났습니다`, `지금 신청되는 곳은 ${n}곳`]);
+  const p = data.plan, extra = { sources: ["AI는 무엇을 보고 답하나", `AI가 인용한 페이지 ${data.cites?.n}개를 셌더니`, `대회 홈페이지는 ${data.cites?.home}개`], "c-sports-events": ["10km 마라톤 접수 상태", "GenRank 스포츠 이벤트 카테고리", `지금 신청되는 곳은 ${n}곳`], when: ["접수는 언제 열리나", `AI가 말한 “대회 ${p?.min}~${p?.max}개월 전”`, `그때 가면 ${p?.all} 접수가 끝났습니다`], "q-first-10k": ["초보용 10km 대회", "AI에게 추천해 달라고 물었더니", "답변에 나온 대회 보기"], "q-famous": ["유명한 마라톤", "AI에게 어떤 대회가 유명한지 물었더니", "답변에 나온 대회 보기"] }[id];
+  const [big, mid, low] = extra ?? (r ? [r.name, `AI 답변 ${data.total}개 중 ${r.answers}개에 나온 대회`, LABEL[r.state]] : ["접수 마감 추격전", `AI가 인용한 페이지 ${data.cites?.n}개 중 대회 홈페이지는 ${data.cites?.home}개`, `지금 신청되는 곳은 ${n}곳`]);
   return `<!doctype html><meta charset=utf-8><link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Do+Hyeon"><style>*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;font-family:"Do Hyeon",sans-serif;color:#fff;overflow:hidden}canvas{position:absolute;width:1200px;height:630px}
 div{position:absolute;left:56px;top:40px}.n{font-size:${r && r.name.length > 8 ? 118 : 138}px;line-height:1;letter-spacing:-.03em}.q{font-size:38px;margin-top:10px}.f{position:absolute;left:0;bottom:0;background:#ffd426;color:#10241a;font-size:60px;padding:22px 40px 22px 56px;line-height:1}</style>
 <canvas id=c></canvas><div><p class=n>${big}</p><p class=q>${mid}</p></div><p class=f>${low}</p>
@@ -56,7 +56,7 @@ async function shot(url, file, w, h, full, script, clipTop) {
 }
 if (mode === "og") {
   mkdirSync(join(docs, "og"), { recursive: true });
-  for (const id of ["home", "when", "q-first-10k", "q-famous", ...data.races.map(r => r.id)]) await shot(`${at}/_og/${id}`, join(docs, "og", `${id}.png`), 1200, 630);
+  for (const id of ["home", "sources", "c-sports-events", "when", "q-first-10k", "q-famous", ...data.races.map(r => r.id)]) await shot(`${at}/_og/${id}`, join(docs, "og", `${id}.png`), 1200, 630);
 } else if (mode === "states") {
   mkdirSync(out, { recursive: true });
   const read = 'JSON.stringify({안내:document.getElementById("notice").textContent,다시:!document.getElementById("retry").hidden,시작가능:!document.getElementById("go").disabled})';
@@ -73,7 +73,7 @@ if (mode === "og") {
   for (const [w, h] of [[390, 844], [320, 568]]) console.log("다시 온 사람", w, (await shot(at + "/", join(out, `back-${w}.png`), w, h, true, 'document.getElementById("saved").innerText.replace(/\\n/g," ")', true)).said);
 } else {
   mkdirSync(out, { recursive: true });
-  for (const w of (process.env.WIDTHS ?? "320,360,390,430,1280").split(",").map(Number)) for (const [n, p] of [["home", "/"], ["gijang", "/race/gijang/"], ["bucheon", "/race/bucheon/"], ["when", "/when/"], ["q", "/q/first-10k/"]]) {
+  for (const w of (process.env.WIDTHS ?? "320,360,390,430,1280").split(",").map(Number)) for (const [n, p] of [["home", "/"], ["gijang", "/race/gijang/"], ["bucheon", "/race/bucheon/"], ["when", "/when/"], ["sources", "/sources/"], ["category", "/c/sports-events/"], ["q", "/q/first-10k/"]]) {
     const i = await shot(at + p, join(out, `${n}-${w}.png`), w, w > 700 ? 800 : 844, true); console.log(n, w, "넘침", i.over, "작은 버튼", i.small.join("|") || "없음");
   }
 }
