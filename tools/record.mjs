@@ -18,7 +18,7 @@ const web = createServer(async (q, r) => {
 }).listen(0, "127.0.0.1");
 await new Promise(r => web.once("listening", r));
 const tmp = mkdtempSync(join(tmpdir(), "rec-")), frames = join(out, "frames"); mkdirSync(frames, { recursive: true });
-const [part, parts] = (process.env.PART ?? "0/1").split("/").map(Number), CHUNK = Math.ceil(1650 / parts);
+const [part, parts] = (process.env.PART ?? "0/1").split("/").map(Number), CHUNK = Math.ceil(1900 / parts);
 const mine = n => Math.min(parts - 1, Math.floor(n / CHUNK)) === part;
 const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${tmp}/p`, "--no-first-run", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const wsUrl = await new Promise((ok, no) => { let b = ""; chrome.stderr.on("data", d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); setTimeout(() => no(new Error("chrome")), 15000); });
@@ -55,6 +55,10 @@ if (kind === "walk") { // 60초 내내 걷기만 한다
   chrome.kill(); process.exit(0);
 }
 await go(2.5); await S("1_첫화면");
+const scroll = async (from, to, frames) => { for (let i = 1; i <= frames; i++) { const t = i / frames; await run(`scrollTo(0,${from + (to - from) * t * t * (3 - 2 * t)})`); await go(1 / FPS); } };
+if (kind === "video") { // AI가 인용한 페이지 그림을 보여 주고 돌아온다
+  const y = await run('document.getElementById("board").getBoundingClientRect().top+scrollY'); await scroll(0, y, 40); await go(4); await scroll(y, 0, 30); await go(0.6);
+}
 await run('document.getElementById("go").click()'); await go(1.2);
 await run("__spm=110"); await go(4); await S("2_느리면");
 await run("__spm=166"); await go(4); await S("3_뛰면");
@@ -62,7 +66,7 @@ await go(5); await S("4_따라잡기");
 for (let i = 0; i < 120 && await run('document.getElementById("end").hidden'); i++) await go(0.5);
 await go(1.8); await S("5_결과");
 const full = await run("document.documentElement.scrollHeight");
-if (kind === "video") { const far = full - H; for (let i = 1; i <= 150; i++) { const t = i / 150, k = t * t * (3 - 2 * t); await run(`scrollTo(0,${far * k})`); await go(1 / FPS); } await go(1.5); }
+if (kind === "video") { await scroll(0, full - H, 210); await go(1.5); }
 await run("scrollTo(0,0)");
 await shot(join(out, "6_결과전체.png"), { captureBeyondViewport: true, clip: { x: 0, y: 0, width: +W, height: full, scale: 1 } });
 if (kind === "shots") { // 결과 화면의 버튼이 실제로 이어지는지 확인
