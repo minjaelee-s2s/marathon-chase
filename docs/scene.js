@@ -3,7 +3,7 @@
 // 포스터처럼 한 사람을 한 색의 밝음·중간·어두움 세 잉크로만 그린다
 const INKS = [["#ff9a63", "#f0541e", "#9c2f08"], ["#ffec8a", "#ffc81f", "#b57f00"], ["#c4e9f8", "#5bb8e6", "#1f6c9c"], ["#ffffff", "#d3dfd7", "#7d9386"], ["#e2f58f", "#a8d63b", "#567f12"]];
 const FIELD = "#0b7a48", DEEP = "#064a2b", INK = "#10241a", LIME = "#a8d63b", GO = "#ffd426";
-const LANES = [-0.46, 0.46, -0.98, 0.98, 0];
+const LANES = [-0.37, 0.5, -1.12, 1.24, 0]; // 앞줄은 안쪽, 뒷줄은 길 가장자리라 배번이 뒤 주자를 가리지 않는다
 export const DISPLAY = '"Do Hyeon","BM Dohyeon","BM DoHyeon OTF","Pretendard","Apple SD Gothic Neo",sans-serif';
 const TEXT = '"Pretendard","Apple SD Gothic Neo",sans-serif';
 

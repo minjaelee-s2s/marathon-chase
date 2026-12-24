@@ -54,10 +54,13 @@ function intro() {
   s = pick();
   const g = group(), a = el("a", g && !g.late ? `답변 ${g.total}개` : `답변 ${g ? g.total : data.total}개 중 ${g ? g.late : data.late}개`); a.href = "q/first-10k/";
   const n = s.open.length;
-  const go = !n ? "지금 접수 중인 대회는 없습니다." : s.borrowed ? `${g.label}가 댄 대회 중 지금 신청되는 곳은 없어, 다른 AI가 댄 ${n}곳을 뛰어서 잡습니다.` : `지금 신청되는 ${n}곳을 뛰어서 잡으세요.`;
+  const go = !n ? "지금 접수 중인 대회는 없습니다." : s.borrowed ? `이 AI가 댄 대회 중 지금 신청되는 곳은 없어, 다른 AI가 댄 ${n}곳을 뛰어서 잡습니다.` : `지금 신청되는 ${n}곳을 뛰어서 잡으세요.`;
   if (!g && data.plan) {
     const p = data.plan; a.textContent = `대회 ${p.min}~${p.max}개월 전`; a.href = "when/";
-    $("lead").replaceChildren(`AI 답변 ${p.answers}개는 마라톤 접수가 `, a, `에 열린다고 했습니다. 그 말대로 가면 확인한 ${p.all} 늦습니다. ${go}`);
+    $("lead").replaceChildren(`AI 답변 ${p.answers}개는 마라톤 접수가 `, a, `에 열린다고 했습니다. 그때 가면 확인한 ${p.all} 정규 접수가 끝났습니다. ${go}`);
+  } else if (g && data.plan && g.plan > g.late) {
+    const p = data.plan; a.textContent = `답변 ${g.total}개 중 ${g.plan}개`; a.href = "when/";
+    $("lead").replaceChildren(`첫 10km 대회를 ${g.label}에 물었더니 `, a, `가 접수는 대회 ${p.min}~${p.max}개월 전에 열린다고 했습니다. 그때 가면 확인한 ${p.all} 정규 접수가 끝났습니다. ${go}`);
   } else $("lead").replaceChildren(`첫 10km 대회를 ${g ? g.label : "AI"}에 물었더니 `, a, g && !g.late ? "에는 접수일이 지난 대회가 없었습니다. " : "에 접수일이 지난 대회가 나왔습니다. ", go);
   $("go").disabled = $("goTap").disabled = !n; $("who").hidden = false;
   const old = Math.floor((Date.now() - Date.parse(data.weeks[1] + "T00:00:00+09:00")) / 864e5) >= 14;
@@ -186,7 +189,7 @@ function finish() {
       const dl = el("dl", null, "versus");
       dl.append(el("dt", day(r.closed)), el("dd", "공식 홈페이지, 모집 마감"), el("dt", `${day(r.quote.week)} 주`), el("dd", `${r.quote.who}, “${r.quote.text}”`)); li.append(dl);
     } else li.append(el("p", `${r.note} ${r.late ? `그 뒤에도 ${g ? g.label : "AI"} 답변 ${r.late}개에 이름이 나왔습니다.` : `${g ? g.label : "AI"} 답변 ${g ? g.total : data.total}개 중 ${r.answers}개에 나왔습니다.`}`));
-    if (r.over > 0 && data.plan) li.append(el("p", `AI 말대로 대회 ${data.plan.max}개월 전에 신청하러 가면 ${r.over}일 늦습니다.`));
+    if (r.over > 0 && data.plan) li.append(el("p", `AI 말대로 대회 ${data.plan.max}개월 전에 신청하러 가면 정규 접수가 끝난 지 ${r.over}일 뒤입니다.`));
     const p = el("p", null, "links"); p.append(link("공식 페이지", r.official), link("GenRank 원문", r.genrank), more(r)); li.append(p); return li;
   }));
   $("beatText").textContent = `${hm(GOAL_MIN)} 목표에 맞는 1분 ${need}번 소리입니다. 밖에서 뛸 때 발을 맞춰 보세요.`;
@@ -225,7 +228,9 @@ $("beat").onclick = async () => {
 };
 $("share").onclick = async () => {
   const got = s.open.filter(r => r.caught).map(r => r.name), url = new URL("./", location.href).href;
-  const text = got.length ? `마감 전에 잡은 10km 대회: ${got.join(", ")}` : "10km 대회를 모두 놓쳤어요. 대신 잡아 주세요.";
+  const ran = mode === "run" && beatTime >= 10 ? `10km를 ${hm(finishMin(Math.round(beat / beatTime), cm))}에 뛰는 박자로 ` : "", p = data.plan;
+  const text = [got.length ? `${ran}10km 대회 ${got.length}곳을 마감 전에 잡았어요: ${got.join(", ")}.` : "10km 대회를 모두 놓쳤어요. 대신 잡아 주세요.",
+    p ? `AI 말대로 대회 ${p.max}개월 전에 신청하러 가면 확인한 ${p.all} 정규 접수가 끝났어요.` : ""].filter(Boolean).join("\n");
   try {
     if (navigator.share) await navigator.share({ title: "접수 마감 추격전", text, url });
     else { await navigator.clipboard.writeText(`${text}\n${url}`); $("share").textContent = "복사했습니다"; }

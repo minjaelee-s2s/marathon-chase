@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -43,8 +44,20 @@ test("AI 답변에서 접수 시기와 마감일을 뽑는 규칙", () => {
 test("첫 화면의 늦은 대회 수가 자료로 다시 계산한 값과 같다", () => {
   const read = f => JSON.parse(readFileSync(join(root, "data", f), "utf8")), { questions } = read("answers.json"), { races } = read("races.json");
   const count = {}; for (const q of questions) for (const w of Object.values(q.weeks)) for (const t of w.timing) count[`${t.min}~${t.max}`] = (count[`${t.min}~${t.max}`] ?? 0) + 1;
-  const [[span, n]] = Object.entries(count).sort((a, b) => b[1] - a[1]), months = +span.split("~")[1], known = races.filter(r => r.reg);
-  const late = known.filter(r => { const d = new Date(r.reg.race + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() - months); return d > new Date(r.reg.end + "T00:00:00Z"); });
+  const [[span, n]] = Object.entries(count).sort((a, b) => b[1] - a[1]), months = +span.split("~")[1], known = races.filter(r => r.reg || r.deadline).map(r => r.reg ?? { race: r.date, end: r.deadline.slice(0, 10) });
+  const late = known.filter(r => { const d = new Date(r.race + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() - months); return d > new Date(r.end + "T00:00:00Z"); });
   const home = readFileSync(join(docs, "index.html"), "utf8").replace(/<[^>]+>/g, "");
-  assert.ok(home.includes(`대회 ${span}개월 전`) && home.includes(`${n}개가 “대회 ${span}개월 전”`)); assert.ok(home.includes(late.length === known.length ? `${known.length}곳 모두 늦습니다` : `${known.length}곳 중 ${late.length}곳`));
+  const all = late.length === known.length ? `${known.length}곳 모두` : `${known.length}곳 중 ${late.length}곳은`, readme = readFileSync(join(root, "README.md"), "utf8");
+  assert.ok(home.includes(`대회 ${span}개월 전`) && home.includes(`${n}개가 “대회 ${span}개월 전”`)); assert.ok(home.includes(`${all} 정규 접수가 끝났습니다`)); assert.ok(readme.includes(`${all} 정규 접수가 끝나 있다`));
 });
+test("접수 시기를 말한 답이 없거나 다른 시기가 가장 많아져도 화면이 만들어진다", () => {
+  const dir = mkdtempSync(join(tmpdir(), "chase-")), f = join(dir, "data/answers.json");
+  try {
+    for (const d of ["data", "tools", "web"]) cpSync(join(root, d), join(dir, d), { recursive: true }); cpSync(join(root, "README.md"), join(dir, "README.md"));
+    const make = change => { const a = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")); for (const q of a.questions) for (const w of Object.values(q.weeks)) w.timing = change(w.timing); writeFileSync(f, JSON.stringify(a)); execFileSync("python3", [join(dir, "tools/build.py")]); return readFileSync(join(dir, "docs/index.html"), "utf8"); };
+    const none = make(() => []); assert.ok(!/when\/|0개월|\{\{/.test(none)); assert.match(none, /접수일이 지난 대회가 나왔습니다/);
+    make(ts => ts.map(t => ({ ...t, min: 9, max: 10 }))); const when = readFileSync(join(dir, "docs/when/index.html"), "utf8");
+    assert.match(when, /9~10개월 전/); assert.ok(!when.includes("열린 날(")); // 서울보다 일찍 잡은 답이면 "모두 늦다"고 쓰지 않는다
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test("오탈자: 받침 있는 날짜 뒤에 였습니다를 붙이지 않는다", () => { for (const { f, t } of pages) assert.ok(!/일였습니다/.test(t), f); });

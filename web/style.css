@@ -96,6 +96,7 @@ button { font:inherit; border:0; background:none; cursor:pointer; touch-action:m
 blockquote { border-block:4px solid var(--ink); padding:18px 0; } blockquote p { font-family:var(--display); font-size:30px; line-height:1.2; } blockquote footer { margin-top:8px; color:var(--soft); font-size:15px; }
 blockquote footer a { display:inline-flex; min-height:44px; min-width:44px; align-items:center; }
 table { width:100%; border-collapse:collapse; border-top:4px solid var(--ink); } th,td { padding:10px 10px 10px 0; text-align:left; border-bottom:1px solid var(--rule); vertical-align:top; } th { white-space:nowrap; } td:last-child,thead th:last-child { text-align:right; white-space:nowrap; padding-right:0; }
+td .d { white-space:nowrap; }
 tr.late td,tr.late th { color:var(--hot); font-weight:700; }
 /* 주별 근거: 칸 하나가 답변 하나 */
 .ev { border-top:4px solid var(--ink); } .ev details { border-bottom:1px solid var(--rule); }

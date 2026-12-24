@@ -62,7 +62,14 @@
    "note": "마지막 추가 접수가 12월 22일 하루였습니다.",
    "official": "https://daegumarathon.daegu.go.kr/kor/index.do",
    "match": "대구마라톤",
-   "text": "대구마라톤"
+   "text": "대구마라톤",
+   "reg": {
+    "race": "2027-02-28",
+    "open": "2026-10-26",
+    "end": "2026-11-08",
+    "url": "https://daegumarathon.daegu.go.kr/kor/index.do?menu_id=00001809",
+    "note": "10km 1차 접수, 결제 마감일까지"
+   }
   },
   {
    "id": "bucheon",
