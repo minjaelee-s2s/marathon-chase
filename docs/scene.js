@@ -94,7 +94,7 @@ export class Scene {
     g.fillStyle = DEEP; g.beginPath(); g.roundRect(x, y, w, h, 9); g.fill();
     g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.roundRect(x + 5, y + 5, w - 10, h - 10, 6); g.stroke();
     g.textBaseline = "middle"; g.fillStyle = "#fff"; g.textAlign = "left"; g.font = `600 13px ${TEXT}`;
-    if (!small) g.fillText("접수가 끝나 이미 떠난 대회", x + 18, y + 24);
+    if (!small) g.fillText("접수일이 지나 떠난 대회", x + 18, y + 24);
     rows.forEach((r, i) => {
       const ry = y + pad + line * (i + .5);
       g.font = `400 ${line * .74}px ${DISPLAY}`; g.textAlign = "left"; g.fillText(r.name.replace(" 10km", ""), x + 18, ry);

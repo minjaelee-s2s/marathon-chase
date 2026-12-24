@@ -1,0 +1,38 @@
+"""AI 답변 글에서 접수 시기와 마감일을 뽑는다. 사람이 고르거나 고쳐 적지 않는다."""
+import re
+
+DATE = r"(?:(20\d\d)\s*[년.]\s*|(2\d)\.)?(\d{1,2})(?:월\s*|[./])(\d{1,2})일?"
+UNTIL = re.compile(rf"(?:접수|마감)[^\n]{{0,60}}?(?:[~∼]\s*{DATE}|{DATE}(?:\s*오[전후]\s*\d+시)?(?:까지|입니다))")
+MONTHS = re.compile(r"(\d+)\s*[~∼–-]\s*(\d+)\s*개월\s*(?:전|일찍)")
+VERB = re.compile(r"((?:열리|열림|시작|접수하|진행되는 신청)\w*)|(마감|확인)")
+BLOCK = re.compile(r"\s*(#|\*\*\d|\d+\.\s|-{3})")  # 다음 대회 이야기로 넘어가는 줄
+plain = lambda s: re.sub(r"[*\\]", "", s)
+
+
+def timing(text):
+    """"대회 2~3개월 전에 접수가 열린다"처럼 여는 시기를 개월 수로 말한 곳. 마감 시기나 확인하라는 말은 뺀다."""
+    for line in re.split(r"\n|(?<=[.!?])\s", plain(text)):
+        for m in MONTHS.finditer(line):
+            verb = VERB.search(line[m.end():m.end() + 45])
+            if verb and verb[1] and re.search("접수|신청", line):
+                words = line[max(0, m.start() - 12):m.end() + verb.end()]
+                return dict(min=int(m[1]), max=int(m[2]), text=words[words.find(" ") + 1:].strip()[:60])
+
+
+def deadline(text, race, races, week):
+    """그 대회를 말한 문단에서 "○월 ○일까지"를 찾는다. 연도가 없으면 측정 주 뒤에 처음 오는 날로 읽는다."""
+    lines = text.split("\n")
+    others = [re.compile(r["text"]) for r in races if r["id"] != race["id"]]
+    for i, line in enumerate(lines):
+        if not re.search(race["text"], line):
+            continue
+        end = i + 1
+        while end < min(len(lines), i + 7) and not BLOCK.match(lines[end]) and not any(o.search(lines[end]) for o in others):
+            end += 1
+        for m in UNTIL.finditer(plain("\n".join(lines[i:end]))):
+            if re.search(r"건강달리기[^.\n]{0,8}$", m.string[:m.start()]) or "건강달리기" in m[0]:  # 10km가 아닌 종목의 날짜
+                continue
+            y, yy, mo, d = m.groups()[:4] if m[3] else m.groups()[4:]
+            year = int(y or (f"20{yy}" if yy else week[:4]))
+            iso = f"{year}-{int(mo):02}-{int(d):02}"
+            return iso if y or yy or iso >= week else f"{year + 1}{iso[4:]}"

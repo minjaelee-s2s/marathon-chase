@@ -1,0 +1,25 @@
+"""접수 시기와 마감일을 뽑는 규칙 검사. 사용: python3 test/extract_check.py"""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from extract import deadline, timing  # noqa: E402
+
+months = lambda s: (t["min"], t["max"]) if (t := timing(s)) else None
+assert months("접수는 보통 대회일 2~3개월 전에 열리고 빠르게 마감됨") == (2, 3)
+assert months("개최일보다 **4\\~8개월** 일찍 접수를 시작하므로") == (4, 8)
+assert months("대회일보다 4~8개월 전에 접수가 마감되는 경우가 많으므로") is None  # 마감 시기
+assert months("최소 3~5개월 전부터 공식 홈페이지를 확인해 두는 것이 좋습니다. 접수는 선착순") is None  # 확인하라는 말
+assert months("당장 3~5개월 내 출전을 원하신다면 접수 중인 대회를") is None
+
+races = json.loads((ROOT / "data/races.json").read_text(encoding="utf-8"))["races"]
+race = {r["id"]: r for r in races}
+until = lambda s, id, week="2026-12-13": deadline(s, race[id], races, week)
+assert until("**부천국제10km**\n- 접수는 **2027년 1월 6일 오후 4시까지**예요.", "bucheon") == "2027-01-06"
+assert until("부천국제10km로드레이스\n- 접수는 1월 6일까지예요.", "bucheon") == "2027-01-06"  # 연도가 없으면 다음 해
+assert until("2027 초코런 | 접수 중 (~27.01.27)", "choco") == "2027-01-27"
+assert until("부천국제10km\n좋은 대회\n초코런\n접수는 1월 27일까지", "bucheon") is None  # 다른 대회의 날짜
+assert until("대구마라톤\n건강달리기 종목은 접수가 2026.10.26~11.01 선착순", "daegu") is None  # 10km가 아닌 종목
+print("ok")

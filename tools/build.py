@@ -1,6 +1,9 @@
 """data/*.json과 web/을 읽어 docs/에 정적 사이트를 만든다. 사용: python3 tools/build.py"""
+import calendar
 import json
+import re
 import shutil
+from collections import Counter
 from datetime import date, datetime, timedelta
 from html import escape as h
 from pathlib import Path
@@ -10,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS, SITE = ROOT / "docs", "https://minjaelee-s2s.github.io/marathon-chase"
 GR = "https://www.genrank.com/ko-kr"
 info = json.loads((ROOT / "data/races.json").read_text(encoding="utf-8"))
-ans = json.loads((ROOT / "data/answers.json").read_text(encoding="utf-8"))
+questions = json.loads((ROOT / "data/answers.json").read_text(encoding="utf-8"))["questions"]
+ans = questions[0]  # 추격에 쓰는 질문
 update = json.loads((ROOT / "data/update.json").read_text(encoding="utf-8"))
 races, weeks = info["races"], ans["weeks"]
 # 방문자가 고르는 AI. GenRank가 잰 모델을 서비스별로 묶는다
@@ -30,6 +34,28 @@ def day(iso):
 def full(iso):
     return f"{iso[:4]}년 {day(iso)}"
 
+
+def before(iso, months):
+    """대회 날짜에서 몇 달 앞선 날."""
+    y, m, d = map(int, iso.split("-"))
+    y, m = (y, m - months) if m > months else (y - 1, m + 12 - months)
+    return date(y, m, min(d, calendar.monthrange(y, m)[1]))
+
+
+# API 답변이 말한 접수 여는 시기를 모으고, 공식 접수 기간과 날짜로 맞댄다
+everything = sum(len(w["models"]) for q in questions for w in q["weeks"].values())
+told = [dict(t, week=w, who=v["models"][t["i"]], q=q["slug"]) for q in questions for w, v in q["weeks"].items() for t in v["timing"]]
+bands = Counter((t["min"], t["max"]) for t in told)
+(lo, hi), top = bands.most_common(1)[0] if bands else ((0, 0), 0)
+known = sorted((r for r in races if r.get("reg")), key=lambda r: date.fromisoformat(r["reg"]["open"]) - date.fromisoformat(r["reg"]["race"]))
+for r in known:
+    g = r["reg"]
+    r["go"] = before(g["race"], hi)
+    r["over"] = (r["go"] - date.fromisoformat(g["end"])).days
+missed = [r for r in known if r["over"] > 0]
+early = max(t["max"] for t in told) if told else 0
+for r in races:
+    r["said"] = [(w, weeks[w]["models"][i], d) for w in W for i, d in weeks[w]["said"][r["id"]]]
 
 late_answers = set()
 for r in races:
@@ -56,16 +82,52 @@ def evidence():
         cells = "".join(f'<i{" class=bad" if i < len(bad) else ""}></i>' for i in range(n))
         lines = "".join(f'<li><b>{h(weeks[w]["models"][i])}</b> ' + ", ".join(
             h(r["name"]) for r in races if r["state"] == "closed" and w > r["closed"] and i in weeks[w]["found"][r["id"]]) + "</li>" for i in bad)
-        body = f"<ul>{lines}</ul>" if bad else "<p>이 주에는 접수가 끝난 대회 이름이 나오지 않았습니다.</p>"
+        body = f"<ul>{lines}</ul>" if bad else "<p>이 주에는 접수일이 지난 대회 이름이 나오지 않았습니다.</p>"
         out += (f'<details><summary><span class="wk">{day(w)} 주</span><span class="cells" aria-hidden="true">{cells}</span>'
                 f'<span class="ct">{n}개 중 {len(bad)}개</span></summary>{body}</details>')
     return f'<div class="ev">{out}</div>'
 
 
-LABEL = dict(open="접수 중", extra="추가 접수 중", closed="접수 끝남", notyet="다음 접수 안내 전", unverified="공식 확인 못함")
+ALL = f"{len(known)}곳 모두" if len(missed) == len(known) else f"{len(known)}곳 중 {len(missed)}곳"
+FAR = 10  # 도로 왼쪽 끝: 대회 10개월 전
+at = lambda months: round(max(0, min(100, (FAR - months) / FAR * 100)), 1)
+months_before = lambda race, d: (date.fromisoformat(race) - date.fromisoformat(d)).days / 30.44
+
+
+def road(short=False):
+    """왼쪽이 대회 10개월 전, 오른쪽 끝이 대회 날. AI가 말한 때와 공식 접수 기간을 같은 길에 놓는다."""
+    line = lambda cls, left, right, name, note: (f'<li class="{cls}"><p><b>{h(name)}</b> {h(note)}</p>'
+        f'<div class="lane"><i style="left:{left}%;right:{round(100 - right, 1)}%"></i></div></li>')
+    ai = "".join(line("ai", at(b), at(a), f"{a}~{b}개월 전", f"답변 {n}개") for (a, b), n in sorted(bands.items()) if not short or (a, b) == (lo, hi))
+    rest = [t for t in told if (t["min"], t["max"]) != (lo, hi)]
+    if short and rest:
+        a, b = min(t["min"] for t in rest), max(t["max"] for t in rest)
+        ai += line("ai", at(b), at(a), "그 밖의 답변", f"{len(rest)}개는 {a}~{b}개월 전 사이")
+    real = "".join(line("real", at(months_before(r["reg"]["race"], r["reg"]["open"])), at(months_before(r["reg"]["race"], r["reg"]["end"])),
+        r["name"], f'{months_before(r["reg"]["race"], r["reg"]["open"]):.1f}개월 전 시작') for r in known)
+    marks = "".join(f'<span style="left:{at(m)}%">{m}개월</span>' for m in (9, 6, 3))
+    return (f'<div class="road" style="--line:{at(hi)}%"><p class="axis" aria-hidden="true">{marks}<span class="d">대회 날</span></p>'
+            f'<h3>AI가 말한 접수 여는 때</h3><ul>{ai}</ul><h3>공식 홈페이지에 적힌 접수 기간</h3><ul>{real}</ul>'
+            f'<p class="goline">노란 세로줄이 대회 {hi}개월 전입니다. 접수 막대가 줄보다 왼쪽에서 끝나면 이미 늦은 대회입니다.</p></div>')
+
+
+def said(r):
+    """AI가 답한 마감일을 세고 공식 날짜와 맞는지 적는다."""
+    if not r["said"]:
+        return ""
+    true = (r.get("deadline") or (r.get("reg") or {}).get("end") or "")[:10]
+    parts = []
+    for d, n in Counter(d for _, _, d in r["said"]).most_common():
+        check = "공식 날짜와 같습니다" if d == true else f"공식 날짜는 {day(true)}입니다" if true else "공식 홈페이지에서는 확인하지 못했습니다"
+        parts.append(f"AI 답변 {n}개는 {'정규 접수 ' if r['state'] == 'extra' else ''}마감일을 {day(d)}로 말했고, {check}.")
+    return " ".join(parts)
+
+
+LABEL = dict(open="접수 중", extra="추가 접수 중", closed="접수일 지남", notyet="다음 접수 안내 전", unverified="공식 확인 못함")
 SPAN = f"{full(W[0])} 주부터 {day(W[-1])} 주까지"
 SOURCE = (f'<p class="src">출처: <a href="{Q_URL}">GenRank.com</a>, “{h(ans["question"])}” 질문의 답변 {total}개. '
           f'측정 주는 {SPAN}입니다. 접수 상태는 {full(info["checked"])}에 공식 홈페이지를 열어 확인했고, 확인하지 못한 대회는 따로 표시했습니다.</p>')
+QID = {"sports-best-general-6": "first-10k", "sports-best-general-5": "famous"}
 STALE = f'<p class="stale" data-checked="{info["checked"]}" hidden></p>'
 
 
@@ -75,8 +137,14 @@ FEED = (f'<section><h2>마감일을 달력에 구독하기</h2><p>구독해 두�
         f'<a class="alt line link" href="https://calendar.google.com/calendar/r?cid={quote("webcal://" + HOST + "/deadlines.ics", safe="")}">구글 달력</a></div></section>')
 
 
+PHONE = (ROOT / "web/phone.css").read_text(encoding="utf-8").strip()
+listed = []  # 주소마다 넣은 제목·설명·공유 그림. 첫 화면의 구조화 데이터와 README 표에 쓴다
+
+
 def page(path, title, desc, body, og, depth=0, extra=""):
     up = "../" * depth
+    if path != "404.html":
+        listed.append(dict(path=path, title=title, desc=desc, og=og))
     url = f"{SITE}/{path}"
     return f"""<!doctype html>
 <html lang="ko">
@@ -101,6 +169,9 @@ def page(path, title, desc, body, og, depth=0, extra=""):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;display=swap">
 <link rel="stylesheet" href="{up}style.css">
+<style>
+{PHONE}
+</style>
 {extra}</head>
 <body>
 {body}
@@ -120,9 +191,9 @@ def state(r):
 
 
 def item(r):
-    late = f' 접수가 끝난 뒤에도 답변 {r["late"]}개에 나왔습니다.' if r["late"] else ""
+    late = f' 접수일이 지난 뒤에도 답변 {r["late"]}개에 나왔습니다.' if r["late"] else ""
     return (f'<li><div class="t"><a class="nm" href="race/{r["id"]}/">{h(r["name"])}</a>{state(r)}</div>'
-            f'<p>{h(r["note"])} AI 답변 {total}개 중 {r["answers"]}개에 이름이 나왔습니다.{late} '
+            f'<p>{h(r["note"])} AI 답변 {total}개 중 {r["answers"]}개에 이름이 나왔습니다.{late} {said(r)} '
             f'<a href="{r["genrank"]}">GenRank 원문</a> <small>{day(W[0])}~{day(W[-1])} 주</small></p></li>')
 
 
@@ -134,19 +205,20 @@ def group(title, states):
 
 open_n = sum(r["state"] in ("open", "extra") for r in races)
 home = (ROOT / "web/index.html").read_text(encoding="utf-8")
-home = (home.replace("{{feed}}", FEED).replace("{{races}}", str(len(races))).replace("{{open}}", str(open_n)).replace("{{total}}", str(total)).replace("{{late}}", str(len(late_answers)))
-        .replace("{{board}}", f"""<h1 class="big">AI가 답한 10km 대회 {len(races)}곳의 접수 상태</h1>
-<p class="lede">“{h(ans['question'])}”라고 물었을 때 나온 답변 {total}개 가운데 <b>{len(late_answers)}개</b>에는 그 주에 이미 접수가 끝난 대회 이름이 있었습니다. 접수가 끝났다고 함께 알려 준 답변도 일부 들어 있습니다.</p>
-{evidence()}
-<p class="src">칸 하나가 AI 답변 하나입니다. 주황 칸은 그 주에 이미 접수가 끝난 대회가 나온 답변입니다. 주를 누르면 어느 AI가 어떤 대회를 댔는지 나옵니다. 출처: <a href="{Q_URL}">GenRank.com 질문 원문</a>, {SPAN}</p>
+home = (home.replace("{{feed}}", FEED).replace("{{races}}", str(len(races))).replace("{{open}}", str(open_n)).replace("{{total}}", str(total)).replace("{{top}}", str(top)).replace("{{lo}}", str(lo)).replace("{{hi}}", str(hi)).replace("{{all}}", ALL)
+        .replace("{{board}}", f"""<h1 class="big">대회 {hi}개월 전에 신청하러 가면 {ALL} 늦습니다</h1>
+<p class="lede">GenRank에 모인 AI 답변 {everything}개를 읽어 접수 시기를 개월 수로 말한 {len(told)}개를 찾았습니다. 그중 <b>{top}개</b>가 “대회 {lo}~{hi}개월 전”에 열린다고 했습니다. 공식 홈페이지의 날짜와 맞대어 보니, 그때는 확인한 {ALL} 정규 접수 기간이 지나 있었습니다.</p>
+{road(True)}
+<p class="src">출처: <a href="{Q_URL}">GenRank.com 질문 원문</a>, {SPAN}. <a href="when/">대회별 날짜와 AI 답변 {len(told)}개 보기</a></p>
 {STALE}
 {group("지금 신청할 수 있는 대회", ("open", "extra"))}
 {FEED}
-{group("이미 접수가 끝난 대회", ("closed",))}
+{group("이미 접수일이 지난 대회", ("closed",))}
 {group("다음 접수를 기다리는 대회", ("notyet",))}
 {group("공식 확인을 못 한 대회", ("unverified",))}
+<section><h2>AI에게 한 질문</h2><ul class="rows">{"".join(f'<li><a class="nm" href="q/{QID[q["slug"]]}/">{h(q["question"])}</a><p>AI 답변 {sum(len(w["models"]) for w in q["weeks"].values())}개에 나온 대회와 접수 시기</p></li>' for q in questions)}</ul></section>
 <section><h2>어떻게 만들었나</h2>
-<p>AI 답변에 어떤 대회가 나왔는지는 GenRank API로 받고, 접수가 언제 끝나는지는 대회 공식 홈페이지를 하나씩 열어 확인했습니다. 두 가지를 날짜로 맞대어 보면 접수가 끝난 뒤에도 AI가 이름을 댄 대회가 드러납니다. 이름이 나왔다는 뜻이지 대회의 질이나 인기를 뜻하지 않습니다. 한 주에 AI마다 답변 하나를 세므로 표본이 작습니다.</p>
+<p>AI가 어떤 대회를 답했는지, 접수가 언제 열리고 끝난다고 말했는지는 GenRank API로 받은 답변에서 코드로 뽑습니다. 그 날짜가 맞는지는 대회 공식 홈페이지를 하나씩 열어 확인했습니다. 이름이 나왔다는 뜻이지 대회의 질이나 인기를 뜻하지 않습니다. 한 주에 AI마다 답변 하나를 세므로 표본이 작습니다.</p>
 <p>주자는 마감이 가까울수록 빨리 달아나고, 추가 접수 중인 대회가 가장 빠릅니다. 10km를 1시간 30분에 뛰는 박자보다 느리면 따라잡지 못합니다. 1시간 30분은 이 게임이 정한 목표이고 제한시간은 대회마다 다릅니다.</p></section>
 {SOURCE}
 <p class="src"><a href="{CATEGORY}">GenRank 스포츠 이벤트 카테고리 보기</a></p>"""))
@@ -159,14 +231,14 @@ DOCS.mkdir(exist_ok=True)
 for f in ("style.css", "app.js", "game.js", "scene.js", "status.js", "icon.svg"):
     shutil.copy(ROOT / "web" / f, DOCS / f)
 (DOCS / ".nojekyll").touch()
-keys = ("id", "name", "short", "date", "state", "deadline", "closed", "note", "official", "quote", "answers", "late", "by", "lateBy", "genrank")
-data = dict(checked=info["checked"], update=update, groups=groups, late=len(late_answers), question=ans["question"], questionUrl=Q_URL, total=total, weeks=[W[0], W[-1]],
-            races=[{k: r[k] for k in keys if r.get(k) is not None} for r in races])
+keys = ("id", "name", "short", "date", "state", "deadline", "closed", "note", "official", "quote", "answers", "late", "by", "lateBy", "genrank", "said", "over")
+data = dict(checked=info["checked"], update=update, groups=groups, late=len(late_answers), plan=dict(answers=top, min=lo, max=hi, all=ALL) if told else None, question=ans["question"], questionUrl=Q_URL, total=total, weeks=[W[0], W[-1]],
+            races=[{k: r[k] for k in keys if r.get(k) is not None} | {"said": said(r)} for r in races])
 (DOCS / "data.json").write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
 (DOCS / "index.html").write_text(page(
     "", "접수 마감 추격전: AI가 답한 10km 마라톤, 지금 신청되나요?",
-    f"AI 답변에 나온 10km 대회 {len(races)}곳 중 지금 신청할 수 있는 {open_n}곳을, 휴대폰을 들고 뛰어서 마감 전에 따라잡는 게임입니다. 첫 10km 대회를 고르는 사람을 위해 만들었습니다.",
-    home, "home"), encoding="utf-8")
+    f"AI 말대로 대회 {hi}개월 전에 신청하러 가면 확인한 {ALL} 늦습니다. 지금 신청되는 10km 대회 {open_n}곳을 휴대폰을 들고 뛰어서 따라잡는 게임입니다.",
+    home, "home", 0, "{{list}}"), encoding="utf-8")
 
 
 def event(r):
@@ -201,13 +273,22 @@ for r in races:
         rows += (f'<tr{" class=late" if gone and who else ""}><th scope="row">{day(w)} 주</th><td>{h(", ".join(dict.fromkeys(who))) or "없음"}</td>'
                  f'<td>{len(who)}/{len(weeks[w]["models"])}</td></tr>')
     if r["state"] == "closed":
-        key = (f'{full(r["closed"])}에 접수가 끝났는데, 그 뒤에도 AI 답변 <b>{r["late"]}개</b>에 이름이 나왔습니다.' if r["late"]
-               else f'{full(r["closed"])}에 접수가 끝났습니다. 마지막 측정 주인 {day(W[-1])} 주에는 아직 추가 접수 전이었습니다.')
+        key = (f'{h(r["note"])} 그 뒤에도 AI 답변 <b>{r["late"]}개</b>에 이름이 나왔습니다.' if r["late"]
+               else f'{h(r["note"])} 마지막 측정 주인 {day(W[-1])} 주에는 아직 추가 접수 전이었습니다.')
     else:
         key = h(r["note"])
-    said = (f'<blockquote><p>“{h(r["quote"]["text"])}”</p><footer>{h(r["quote"]["who"])}, {day(r["quote"]["week"])} 주 답변. '
+    quoted = (f'<blockquote><p>“{h(r["quote"]["text"])}”</p><footer>{h(r["quote"]["who"])}, {day(r["quote"]["week"])} 주 답변. '
             f'<a href="{Q_URL}">원문 보기</a></footer></blockquote>') if r.get("quote") else ""
-    seoul = '<p>추천한 답변만 읽어 나눠 보니 19개 중 17개가 접수 종료를 알리지 않았습니다. Claude로 문맥을 읽어 한 번 분류했고 따로 검산하지는 않았습니다.</p>' if r["id"] == "seoul" else ""
+    plan = ""
+    if r.get("reg"):
+        g = r["reg"]
+        span = day(g["open"]) if g["open"] == g["end"] else f'{day(g["open"])}부터 {day(g["end"])}까지'
+        plan = (f'<section><h2>AI 말대로 {hi}개월 전에 가면</h2><p>{full(g["race"])} 대회의 정규 접수는 {span}였습니다{"(" + g["note"] + ")" if g.get("note") else ""}. '
+                f'대회 {hi}개월 전은 {full(r["go"].isoformat())}이라 <b>{abs(r["over"])}일 {"늦습니다" if r["over"] > 0 else "여유가 있습니다"}</b>. '
+                f'<a href="{g["url"]}">공식 접수 일정</a> <a href="../../when/">다른 대회와 견주기</a></p></section>')
+    if r["said"]:
+        lines = "".join(f'<tr><th scope="row">{day(w)} 주</th><td>{h(who)}</td><td>{day(d)}</td></tr>' for w, who, d in reversed(r["said"]))
+        plan += (f'<section><h2>AI가 말한 마감일</h2><p>{said(r)}</p><div class="wide"><table><thead><tr><th scope="col">측정 주</th><th scope="col">AI</th><th scope="col">답한 날짜</th></tr></thead><tbody>{lines}</tbody></table></div></section>')
     when = f'<p class="when">{full(r["date"])} 대회</p>' if r.get("date") else ""
     body = f"""<main class="doc">
 <header class="top"><p class="crumb"><a href="../../">접수 마감 추격전</a></p>
@@ -215,8 +296,9 @@ for r in races:
 <p class="stateline">{state(r)}</p>
 {when}</header>
 <p class="lede">{key}</p>
-{STALE}{said}{seoul}
+{STALE}{quoted}
 <div class="acts">{act}</div>
+{plan}
 <section><h2>AI 답변에 언제 나왔나</h2>
 <p>“{h(ans["question"])}” 답변 {total}개 중 <b>{r["answers"]}개</b>에 나왔습니다. <a class="keep" href="{r["genrank"]}">GenRank에서 이 대회 보기</a></p>
 <div class="wide"><table><thead><tr><th scope="col">측정 주</th><th scope="col">이름이 나온 AI</th><th scope="col">답변 수</th></tr></thead><tbody>{rows}</tbody></table></div></section>
@@ -224,12 +306,71 @@ for r in races:
 <p><a href="../../#board">다른 대회 {len(races) - 1}곳 보기</a></p>
 </main>
 <script type="module" src="../../status.js"></script>"""
-    desc = {"closed": f"{r['name']} 접수는 {full(r.get('closed') or '2026-01-01')}에 끝났습니다.", "extra": f"{r['name']}은 추가 접수 중입니다.",
+    desc = {"closed": f"{r['name']} 접수일은 {full(r.get('closed') or '2026-01-01')}에 지났습니다.", "extra": f"{r['name']}은 추가 접수 중입니다.",
             "open": f"{r['name']} 접수는 {full(r.get('deadline') or '2026-01-01')}까지입니다."}.get(r["state"], f"{r['name']}: {r['note']}")
     (d / "index.html").write_text(page(
         f"race/{r['id']}/", f"{r['name']} 접수 상태: {LABEL[r['state']]} | 접수 마감 추격전",
         f"{desc} 최근 9주 AI 답변 {total}개 중 {r['answers']}개에 이름이 나왔습니다. 공식 페이지와 주별 기록을 함께 봅니다.",
         body, r["id"], 2), encoding="utf-8")
+
+def write(path, *args):
+    d = DOCS / path
+    d.mkdir(parents=True)
+    paths.append(path)
+    (d / "index.html").write_text(page(path, *args), encoding="utf-8")
+
+
+def told_rows(rows):
+    return "".join(f'<li><p>“{h(t["text"])}”</p><p class="src"><a href="{GR}/q/{t["q"]}">{h(t["who"])}, {day(t["week"])} 주 답변</a></p></li>' for t in sorted(rows, key=lambda t: t["week"], reverse=True))
+
+
+TOP = '<header class="top"><p class="crumb"><a href="{up}">접수 마감 추격전</a></p><h1 class="big">{title}</h1></header>'
+if told:
+    lines = "".join(f'<tr class="{"late" if r["over"] > 0 else ""}"><th scope="row"><a href="../race/{r["id"]}/">{h(r["name"])}</a></th>'
+                    f'<td>{day(r["reg"]["open"])}{"" if r["reg"]["open"] == r["reg"]["end"] else " ~ " + day(r["reg"]["end"])} <a href="{r["reg"]["url"]}">공식</a></td>'
+                    f'<td>{abs(r["over"])}일 {"늦음" if r["over"] > 0 else "여유"}</td></tr>' for r in known)
+    write("when/", f"마라톤 접수는 몇 달 전에 열리나: AI 말과 공식 날짜 {len(known)}곳",
+          f"AI 답변 {top}개는 대회 {lo}~{hi}개월 전이라고 했지만, 공식 날짜를 확인한 {ALL} 그때는 정규 접수가 지난 뒤였습니다. 가장 빠른 {known[0]['name']}는 {months_before(known[0]['reg']['race'], known[0]['reg']['open']):.1f}개월 전에 열렸습니다.",
+          f"""<main class="doc">{TOP.format(up="../", title=f"AI 말대로 {hi}개월 전에 가면 {ALL} 늦습니다")}
+<p class="lede">AI 답변 <b>{len(told)}개</b>가 접수 여는 때를 개월 수로 말했고, 그중 {top}개는 “대회 {lo}~{hi}개월 전”이라고 했습니다. 공식 날짜를 확인한 대회는 {months_before(known[-1]["reg"]["race"], known[-1]["reg"]["open"]):.1f}개월 전에서 {months_before(known[0]["reg"]["race"], known[0]["reg"]["open"]):.1f}개월 전 사이에 열렸습니다.</p>
+{road()}
+<p class="src">출처: <a href="{Q_URL}">GenRank.com</a>의 AI 답변, 접수 기간은 각 대회 공식 홈페이지. 측정 주는 {SPAN}입니다.</p>
+<section><h2>대회 {hi}개월 전에 가면</h2><div class="wide"><table><thead><tr><th scope="col">대회</th><th scope="col">정규 접수</th><th scope="col">{hi}개월 전</th></tr></thead><tbody>{lines}</tbody></table></div>
+<p>서울마라톤은 10km 본 접수일 하루를 적었습니다. 춘천마라톤은 2026년 대회의 10km 일반접수이고 결제 마감일까지 적었습니다. 인천과 다대포는 정규 접수가 끝난 뒤 추가 접수를 받고 있습니다.</p></section>
+<section><h2>접수가 몇 달 전에 열린다고 말한 AI 답변 {len(told)}개</h2><ul class="rows">{told_rows(told)}</ul>
+<p>질문 두 개의 답변 {everything}개에서 “몇~몇 개월 전에 열린다”고 말한 문장을 코드로 찾았습니다. 가장 일찍 잡은 답도 {early}개월 전이라, {len(told)}개 모두 서울마라톤 10km가 열린 날보다 늦습니다. 마감 시기만 말한 답과 개월 수를 말하지 않은 답은 뺐습니다. 뺀 답 가운데 12월 13일 주 Gemini 답변은 “빠르면 봄~초여름”이라고 해서 서울마라톤에도 맞았습니다.</p></section>
+<section><h2>그래서 언제 볼까</h2><p>확인한 대회 가운데 가장 빠른 곳은 대회 {months_before(known[0]["reg"]["race"], known[0]["reg"]["open"]):.1f}개월 전에 열렸습니다. 나가고 싶은 대회가 정해져 있으면 대회 10개월 전부터 공식 홈페이지를 보세요. {len(known)}곳만 확인했으므로 모든 대회에 맞는 기준은 아닙니다.</p>
+<a class="go link" href="../">지금 신청되는 {open_n}곳 뛰어서 잡기</a></section>
+<p class="src"><a href="{known[0]["genrank"]}">GenRank에서 {h(known[0]["name"])} 보기</a></p>
+</main>""", "when", 1)
+
+for q in questions:
+    n = sum(len(w["models"]) for w in q["weeks"].values())
+    count = {r["id"]: sum(len(w["found"][r["id"]]) for w in q["weeks"].values()) for r in races}
+    rows = "".join(f'<li><div class="t"><a class="nm" href="../../race/{r["id"]}/">{h(r["name"] if q is ans else r["name"].replace(" 10km", ""))}</a>{state(r)}</div><p>답변 {n}개 중 {count[r["id"]]}개에 나왔습니다. <a href="{r["genrank"]}">GenRank 원문</a></p></li>'
+                   for r in sorted(races, key=lambda r: -count[r["id"]]) if count[r["id"]])
+    mine = [t for t in told if t["q"] == q["slug"]]
+    best = max(races, key=lambda r: count[r["id"]])
+    write(f"q/{QID[q['slug']]}/", f"“{q['question']}” AI가 답한 대회 {sum(c > 0 for c in count.values())}곳",
+          f"AI 답변 {n}개에 가장 자주 나온 대회는 {best['name'].replace(' 10km', '')}({count[best['id']]}개)입니다. 대회마다 지금 접수 상태와 공식 페이지를 함께 봅니다.",
+          f"""<main class="doc">{TOP.format(up="../../", title="“" + h(q["question"]) + "”")}
+<p class="lede">이 질문에 나온 AI 답변 {n}개에서 확인한 대회 {sum(c > 0 for c in count.values())}곳의 이름을 찾았습니다.</p>
+<ul class="rows">{rows}</ul>
+{evidence() if q is ans else ""}
+{f'<p class="src">칸 하나가 AI 답변 하나입니다. 주황 칸은 그 주에 이미 접수일이 지난 대회가 나온 답변 {len(late_answers)}개입니다. 주를 누르면 어떤 AI가 어떤 대회를 댔는지 나옵니다. 접수일이 지났다고 함께 알려 준 답변도 일부 들어 있습니다.</p>' if q is ans else ""}
+{f'<section><h2>접수가 언제 열린다고 했나</h2><ul class="rows">{told_rows(mine)}</ul><p><a href="../../when/">공식 날짜와 맞대어 보기</a></p></section>' if mine else ""}
+<p class="src">출처: <a href="{GR}/q/{q["slug"]}">GenRank.com 질문 원문</a>. 측정 주는 {SPAN}입니다. 접수 상태는 {full(info["checked"])}에 공식 홈페이지에서 확인했습니다. 이름이 나온 횟수는 대회의 질이나 인기를 뜻하지 않습니다.</p>
+<a class="go link" href="../../">지금 신청되는 {open_n}곳 뛰어서 잡기</a>
+</main><script type="module" src="../../status.js"></script>""", "q-" + QID[q["slug"]], 2)
+
+# 첫 화면의 HTML에 모든 주소의 제목·설명·공유 그림을 구조화 데이터로 넣는다
+items = [{"@type": "ListItem", "position": i, "item": {"@type": "WebPage", "@id": f"{SITE}/{x['path']}", "name": x["title"], "description": x["desc"], "image": f"{SITE}/og/{x['og']}.png"}} for i, x in enumerate(listed, 1)]
+ld = json.dumps({"@context": "https://schema.org", "@type": "ItemList", "name": "접수 마감 추격전의 모든 페이지", "itemListElement": items}, ensure_ascii=False, indent=1).replace("<", "\\u003c")
+f = DOCS / "index.html"
+f.write_text(f.read_text(encoding="utf-8").replace("{{list}}", f'<script type="application/ld+json">\n{ld}\n</script>\n'), encoding="utf-8")
+table = "| 주소 | title | description | og:image |\n|---|---|---|---|\n" + "".join(f"| `/{x['path']}` | {x['title'].replace('|', '·')} | {x['desc']} | `/og/{x['og']}.png` |\n" for x in listed)
+readme = (ROOT / "README.md").read_text(encoding="utf-8")
+(ROOT / "README.md").write_text(re.sub(r"(<!-- 페이지 표 시작 -->\n).*?(<!-- 페이지 표 끝 -->)", lambda m: m[1] + table + m[2], readme, flags=re.S), encoding="utf-8")
 
 (DOCS / "404.html").write_text(page("404.html", "없는 주소입니다 | 접수 마감 추격전", "주소가 바뀌었거나 없는 페이지입니다. 처음 화면에서 대회를 다시 고르세요.",
     f'<main class="doc"><header class="top"><h1 class="big">없는 주소입니다</h1></header><p class="lede">주소가 바뀌었거나 없는 페이지입니다.</p><p><a class="go link" href="{SITE}/">처음으로 가기</a></p></main>', "home")
@@ -237,4 +378,4 @@ for r in races:
 (DOCS / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
 (DOCS / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     "".join(f"<url><loc>{SITE}/{p}</loc><lastmod>{info['checked']}</lastmod></url>\n" for p in paths) + "</urlset>\n")
-print(f"페이지 {len(paths)}개, 답변 {total}개, 접수 끝난 대회가 나온 답변 {len(late_answers)}개")
+print(f"페이지 {len(paths)}개, 답변 {total}개, 접수일이 지난 대회가 나온 답변 {len(late_answers)}개")

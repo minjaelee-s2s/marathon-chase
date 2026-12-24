@@ -2,7 +2,7 @@
 
 사용: GENRANK_API_KEY=... python3 tools/update.py
 쓰는 경로: /runs (확정된 주), /questions/{slug}/results (주별 답변)
-답변 원문은 저장하지 않는다. 확인한 대회 이름이 어느 AI 답변에 나왔는지만 남긴다.
+답변 원문은 저장하지 않는다. 확인한 대회가 어느 AI 답변에 나왔는지, 그 답변이 말한 접수 시기와 마감일만 남긴다.
 """
 import json
 import os
@@ -16,10 +16,12 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from extract import deadline, timing
+
 ROOT = Path(__file__).resolve().parents[1]
 BASE = os.environ.get("GENRANK_BASE", "https://www.genrank.com/api/v2")
 PAUSE = float(os.environ.get("GENRANK_PAUSE", "7"))  # 일요일 한도(분당 10건)에도 맞는 간격
-SLUG, WEEKS = "sports-best-general-6", 9
+QUESTIONS, WEEKS = ("sports-best-general-6", "sports-best-general-5"), 9  # 첫 번째가 추격에 쓰는 질문
 
 
 class Stop(Exception):
@@ -60,7 +62,9 @@ def summarize(d, races):
         hits = [(i, e) for i, r in enumerate(ok) for e in r["entities"] if rx.search(e["name"])]
         found[race["id"]] = sorted({i for i, _ in hits})
         slugs[race["id"]] = Counter(e["slug"] for _, e in hits)
-    return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found), slugs
+    said = {x["id"]: [[i, t] for i in found[x["id"]] if (t := deadline(ok[i]["response_text"], x, races, d["week_start"]))] for x in races}
+    when = [dict(i=i, **t) for i, r in enumerate(ok) if (t := timing(r["response_text"]))]
+    return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found, said=said, timing=when), slugs
 
 
 def main():
@@ -68,26 +72,30 @@ def main():
         sys.exit("GENRANK_API_KEY 환경 변수가 필요합니다.")
     races = json.loads((ROOT / "data/races.json").read_text(encoding="utf-8"))["races"]
     dest = ROOT / "data/answers.json"
-    old = json.loads(dest.read_text(encoding="utf-8")) if dest.exists() else {"weeks": {}, "slugs": {}}
+    old = json.loads(dest.read_text(encoding="utf-8")) if dest.exists() else {}
     done = [r["week_start"] for r in get("/runs", weeks=12)["runs"] if r["status"] == "completed"]
     if not done:
         raise Stop("확정된 측정 주가 없습니다")
     last = date.fromisoformat(max(done))
     want = [(last - timedelta(weeks=n)).isoformat() for n in range(WEEKS)][::-1]
-    missing = [w for w in want if w not in old["weeks"]]
-    if not missing:
+    new, got = [], 0
+    for slug in QUESTIONS:
+        before = next((q for q in old.get("questions", []) if q["slug"] == slug), {"weeks": {}, "slugs": {}})
+        weeks, slugs, question = dict(before["weeks"]), {k: Counter(v) for k, v in before["slugs"].items()}, before.get("question")
+        for w in want:
+            if w in weeks:
+                continue
+            d = get(f"/questions/{slug}/results", week=w)
+            weeks[w], s = summarize(d, races)
+            question, got = d["question"]["text"], got + 1
+            for k, c in s.items():
+                slugs[k] = slugs.get(k, Counter()) + c
+            print("받음:", slug, w)
+        new.append(dict(slug=slug, question=question, weeks={w: weeks[w] for w in want}, slugs=slugs))
+    if not got:
         print("새 측정 주 없음:", last)
         return
-    weeks, slugs, question = dict(old["weeks"]), {k: Counter(v) for k, v in old["slugs"].items()}, old.get("question")
-    for w in missing:
-        d = get(f"/questions/{SLUG}/results", week=w)
-        weeks[w], s = summarize(d, races)
-        question = d["question"]["text"]
-        for k, c in s.items():
-            slugs[k] = slugs.get(k, Counter()) + c
-        print("받음:", w)
-    out = dict(slug=SLUG, question=question, weeks={w: weeks[w] for w in want}, slugs=slugs)
-    dest.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    dest.write_text(json.dumps(dict(questions=new), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def note(ok, reason=""):

@@ -1,6 +1,7 @@
 // 만들어진 docs/를 검사한다: 페이지별 메타, 안쪽 링크, 출처 문구, 색인, 키 노출
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,4 +36,15 @@ test("저장소 어디에도 API 키가 없다", () => {
 });
 test("화면 코드에 그라데이션과 흐림 효과가 없다", () => {
   for (const f of ["style.css", "scene.js", "app.js"]) assert.ok(!/gradient|backdrop-filter|blur\(/i.test(readFileSync(join(root, "web", f), "utf8")), f);
+});
+test("AI 답변에서 접수 시기와 마감일을 뽑는 규칙", () => {
+  assert.equal(execFileSync("python3", [join(root, "test/extract_check.py")], { encoding: "utf8" }).trim(), "ok");
+});
+test("첫 화면의 늦은 대회 수가 자료로 다시 계산한 값과 같다", () => {
+  const read = f => JSON.parse(readFileSync(join(root, "data", f), "utf8")), { questions } = read("answers.json"), { races } = read("races.json");
+  const count = {}; for (const q of questions) for (const w of Object.values(q.weeks)) for (const t of w.timing) count[`${t.min}~${t.max}`] = (count[`${t.min}~${t.max}`] ?? 0) + 1;
+  const [[span, n]] = Object.entries(count).sort((a, b) => b[1] - a[1]), months = +span.split("~")[1], known = races.filter(r => r.reg);
+  const late = known.filter(r => { const d = new Date(r.reg.race + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() - months); return d > new Date(r.reg.end + "T00:00:00Z"); });
+  const home = readFileSync(join(docs, "index.html"), "utf8").replace(/<[^>]+>/g, "");
+  assert.ok(home.includes(`대회 ${span}개월 전`) && home.includes(`${n}개가 “대회 ${span}개월 전”`)); assert.ok(home.includes(late.length === known.length ? `${known.length}곳 모두 늦습니다` : `${known.length}곳 중 ${late.length}곳`));
 });
