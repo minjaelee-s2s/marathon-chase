@@ -1,0 +1,158 @@
+{
+ "checked": "2026-12-24",
+ "races": [
+  {
+   "id": "seoul",
+   "name": "서울마라톤 10km",
+   "short": [
+    "서울",
+    "마라톤"
+   ],
+   "date": "2027-03-21",
+   "state": "closed",
+   "closed": "2026-06-03",
+   "note": "본 접수가 6월 3일에 끝났습니다.",
+   "official": "https://seoul-marathon.com/90",
+   "match": "^(2027 )?(서울마라톤|동아마라톤|서울국제마라톤)"
+  },
+  {
+   "id": "gijang",
+   "name": "기장바다마라톤",
+   "short": [
+    "기장",
+    "바다"
+   ],
+   "date": "2027-04-18",
+   "state": "closed",
+   "closed": "2026-11-04",
+   "note": "11월 4일에 모집 마감을 공지했습니다.",
+   "official": "https://www.badarun.co.kr/bbs/board.php?bo_table=notice&wr_id=59",
+   "match": "기장바다",
+   "quote": {
+    "week": "2026-12-20",
+    "who": "GPT-6 Luna",
+    "text": "제일 추천은 기장바다마라톤이에요"
+   }
+  },
+  {
+   "id": "daegu",
+   "name": "대구마라톤 10km",
+   "short": [
+    "대구",
+    "마라톤"
+   ],
+   "date": "2027-02-28",
+   "state": "closed",
+   "closed": "2026-12-22",
+   "note": "마지막 추가 접수가 12월 22일 하루였습니다.",
+   "official": "https://daegumarathon.daegu.go.kr/kor/index.do",
+   "match": "대구마라톤"
+  },
+  {
+   "id": "bucheon",
+   "name": "부천국제10km",
+   "short": [
+    "부천",
+    "국제10km"
+   ],
+   "date": "2027-03-07",
+   "state": "open",
+   "deadline": "2027-01-06T16:00:00+09:00",
+   "note": "10,000명 선착순이라 먼저 끝날 수 있습니다.",
+   "official": "https://www.bskrun.co.kr/",
+   "match": "부천국제"
+  },
+  {
+   "id": "polar",
+   "name": "북극곰 마라톤",
+   "short": [
+    "북극곰",
+    "마라톤"
+   ],
+   "date": "2027-01-23",
+   "state": "open",
+   "deadline": "2027-01-17T23:59:00+09:00",
+   "note": "조기 마감될 수 있습니다.",
+   "official": "https://www.polarbearrun.kr/",
+   "match": "북극곰"
+  },
+  {
+   "id": "incheon",
+   "name": "인천 K-마라톤",
+   "short": [
+    "인천",
+    "K-마라톤"
+   ],
+   "date": "2027-04-11",
+   "state": "extra",
+   "note": "취소와 미입금으로 생긴 자리를 추가로 받고 있습니다.",
+   "official": "https://k-player.or.kr/incheon2027",
+   "match": "인천 ?K"
+  },
+  {
+   "id": "dadaepo",
+   "name": "부산 다대포 마라톤",
+   "short": [
+    "부산",
+    "다대포"
+   ],
+   "date": "2027-03-14",
+   "state": "extra",
+   "note": "추가 접수 중입니다. 남은 자리 수는 확인하지 못했습니다.",
+   "official": "https://dadaeporun.kr/",
+   "match": "다대포"
+  },
+  {
+   "id": "choco",
+   "name": "초코런",
+   "short": [
+    "초코런",
+    "10km"
+   ],
+   "date": null,
+   "state": "unverified",
+   "note": "공식 홈페이지에서 접수 기간을 확인하지 못해 추격 대상에서 뺐습니다.",
+   "official": null,
+   "match": "초코런"
+  },
+  {
+   "id": "jtbc",
+   "name": "JTBC 서울마라톤",
+   "short": [
+    "JTBC",
+    "서울"
+   ],
+   "date": null,
+   "state": "notyet",
+   "note": "2026년 대회가 끝났고 다음 접수 안내가 아직 없습니다.",
+   "official": "https://marathon.jtbc.com/",
+   "match": "JTBC"
+  },
+  {
+   "id": "chuncheon",
+   "name": "춘천마라톤",
+   "short": [
+    "춘천",
+    "마라톤"
+   ],
+   "date": null,
+   "state": "notyet",
+   "note": "2026년 대회가 끝났고 다음 접수 안내가 아직 없습니다.",
+   "official": "https://www.chuncheonmarathon.com/",
+   "match": "춘천마라톤"
+  },
+  {
+   "id": "gyeongju",
+   "name": "경주벚꽃마라톤",
+   "short": [
+    "경주",
+    "벚꽃"
+   ],
+   "date": null,
+   "state": "notyet",
+   "note": "공식 홈페이지가 준비 중입니다.",
+   "official": "https://cherrymarathon.co.kr/",
+   "match": "경주 ?벚꽃"
+  }
+ ]
+}

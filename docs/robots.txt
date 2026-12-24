@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://minjaelee-s2s.github.io/marathon-chase/sitemap.xml

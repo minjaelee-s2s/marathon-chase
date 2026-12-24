@@ -1,0 +1,97 @@
+"""새 측정 주가 확정되면 GenRank API에서 답변을 받아 data/answers.json을 갱신한다.
+
+사용: GENRANK_API_KEY=... python3 tools/update.py
+쓰는 경로: /runs (확정된 주), /questions/{slug}/results (주별 답변)
+답변 원문은 저장하지 않는다. 확인한 대회 이름이 어느 AI 답변에 나왔는지만 남긴다.
+"""
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter
+from datetime import date, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = os.environ.get("GENRANK_BASE", "https://www.genrank.com/api/v2")
+PAUSE = float(os.environ.get("GENRANK_PAUSE", "7"))  # 일요일 한도(분당 10건)에도 맞는 간격
+SLUG, WEEKS = "sports-best-general-6", 9
+
+
+class Stop(Exception):
+    """이번에는 갱신하지 않고 지난 데이터를 그대로 쓴다."""
+
+
+def get(path, **params):
+    url = f"{BASE}{path}?{urllib.parse.urlencode({'language': 'ko', **params})}"
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {os.environ['GENRANK_API_KEY']}"})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                if r.headers.get("X-GenRank-Stale"):
+                    raise Stop("GenRank가 이전 응답을 보냈습니다")
+                time.sleep(PAUSE)
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503):
+                raise Stop(f"{path}: HTTP {e.code}")
+            wait = int(e.headers.get("Retry-After") or 30)
+            if wait > 90:
+                raise Stop(f"{path}: 한도를 다 썼습니다({wait}초 뒤 가능)")
+            time.sleep(wait + (0 if wait == 0 else 1))
+        except (urllib.error.URLError, TimeoutError):
+            time.sleep(PAUSE)
+    raise Stop(f"{path}: 세 번 시도했지만 받지 못했습니다")
+
+
+def summarize(d, races):
+    """주 하나의 답변에서 대회별로 이름이 나온 AI를 찾는다."""
+    names = {m["model_id"]: m["name"] for m in d["models"]}
+    ok = [r for r in d["responses"] if r["status"] == "ok" and r["response_text"]]
+    if not ok:
+        raise Stop(f"{d['week_start']} 주 답변이 비어 있습니다")
+    slugs, found = {}, {}
+    for race in races:
+        rx = re.compile(race["match"])
+        hits = [(i, e) for i, r in enumerate(ok) for e in r["entities"] if rx.search(e["name"])]
+        found[race["id"]] = sorted({i for i, _ in hits})
+        slugs[race["id"]] = Counter(e["slug"] for _, e in hits)
+    return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found), slugs
+
+
+def main():
+    if not os.environ.get("GENRANK_API_KEY"):
+        sys.exit("GENRANK_API_KEY 환경 변수가 필요합니다.")
+    races = json.loads((ROOT / "data/races.json").read_text(encoding="utf-8"))["races"]
+    dest = ROOT / "data/answers.json"
+    old = json.loads(dest.read_text(encoding="utf-8")) if dest.exists() else {"weeks": {}, "slugs": {}}
+    done = [r["week_start"] for r in get("/runs", weeks=12)["runs"] if r["status"] == "completed"]
+    if not done:
+        raise Stop("확정된 측정 주가 없습니다")
+    last = date.fromisoformat(max(done))
+    want = [(last - timedelta(weeks=n)).isoformat() for n in range(WEEKS)][::-1]
+    missing = [w for w in want if w not in old["weeks"]]
+    if not missing:
+        print("새 측정 주 없음:", last)
+        return
+    weeks, slugs, question = dict(old["weeks"]), {k: Counter(v) for k, v in old["slugs"].items()}, old.get("question")
+    for w in missing:
+        d = get(f"/questions/{SLUG}/results", week=w)
+        weeks[w], s = summarize(d, races)
+        question = d["question"]["text"]
+        for k, c in s.items():
+            slugs[k] = slugs.get(k, Counter()) + c
+        print("받음:", w)
+    out = dict(slug=SLUG, question=question, weeks={w: weeks[w] for w in want}, slugs=slugs)
+    dest.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Stop as e:
+        print("갱신하지 않음:", e, "- 지난 데이터를 그대로 씁니다.")
