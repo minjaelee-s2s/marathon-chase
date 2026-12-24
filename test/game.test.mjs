@@ -41,7 +41,7 @@ test("서 있으면 아무것도 못 잡는다", () => { const s = setup(races, 
 
 test("완주 페이스보다 느리면 한 곳도 못 잡고, 넘으면 잡는다", async () => {
   const { speedOf, needSpm, finishMin } = await import("../web/game.js");
-  const { default: d } = await import("../docs/races.js");
+  const d = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../docs/data.json", import.meta.url), "utf8"));
   const now = Date.parse("2026-12-24T12:00:00+09:00");
   assert.deepEqual([65, 70, 75, 80].map(needSpm), [171, 159, 149, 139]);
   for (const cm of [65, 70, 75, 80]) {

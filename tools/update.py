@@ -13,7 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -90,8 +90,16 @@ def main():
     dest.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+def note(ok, reason=""):
+    """화면이 읽을 마지막 갱신 결과. 실패하면 방문자에게 지난 자료라고 알린다."""
+    now = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
+    (ROOT / "data/update.json").write_text(json.dumps(dict(tried=now, ok=ok, reason=reason), ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
     try:
         main()
+        note(True)
     except Stop as e:
+        note(False, str(e))
         print("갱신하지 않음:", e, "- 지난 데이터를 그대로 씁니다.")

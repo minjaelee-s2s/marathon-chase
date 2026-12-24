@@ -17,12 +17,18 @@ export class Scene {
   }
 
   // runners: [{race, gap, i, passed}], gone: [], sign: 0~1, dist: 달린 거리, bob: 걸음 흔들림
-  draw({ time, dist, runners, gone, sign, bob }) {
+  // frame: 첫 화면에서 글과 버튼 사이에 비어 있는 세로 구간 [위, 아래]. mix 1이면 그 안에, 0이면 화면 전체에 그린다.
+  draw({ time, dist, runners, gone, sign, bob, frame, mix = 0 }) {
     const { g, W, H } = this;
-    this.hy = Math.round(H * 0.43); this.floor = H * 0.9; this.road = Math.min(W * 0.62, 430);
+    let hy = H * 0.43, floor = H * 0.9;
+    if (frame && mix > 0) {
+      const top = frame[0] + 58, bottom = Math.max(top + 60, frame[1] - 8), m = mix * mix * (3 - 2 * mix);
+      hy += (top - hy) * m; floor += (top + (bottom - top) / near(10) - floor) * m;
+    }
+    this.hy = Math.round(hy); this.floor = floor; this.zoom = Math.min(1.1, (floor - hy) / (H * 0.47)); this.road = Math.min(W * 0.62, 430);
     g.save(); g.translate(0, bob);
     this.sky(); this.ground(dist);
-    if (sign > 0) this.sign(gone, sign);
+    if (sign > 0 && gone.length) this.sign(gone, sign);
     // 뒤쪽 선수는 페이스메이커처럼 이름을 깃발로 들어 앞 선수에게 가리지 않게 한다
     const ahead = runners.filter(r => !r.passed).sort((a, b) => a.gap - b.gap);
     ahead.forEach((r, rank) => {
@@ -82,14 +88,14 @@ export class Scene {
   }
 
   tree({ x, y, k }) {
-    const g = this.g, h = this.H * 0.44 * k;
+    const g = this.g, h = this.H * 0.44 * k * this.zoom;
     g.fillStyle = "#7a5a41"; g.fillRect(x - h * .025, y - h * .5, h * .05, h * .5);
     for (const [dx, dy, r, c] of [[0, .72, .2, "#4f8a4b"], [-.11, .56, .15, "#437b42"], [.12, .58, .15, "#5f9c55"]]) {
       g.fillStyle = c; g.beginPath(); g.arc(x + dx * h, y - dy * h, r * h, 0, 7); g.fill();
     }
   }
   cone({ x, y, k }) {
-    const g = this.g, h = this.H * 0.062 * k;
+    const g = this.g, h = this.H * 0.062 * k * this.zoom;
     g.fillStyle = "#ff6a2b"; g.beginPath(); g.moveTo(x - h * .1, y - h); g.lineTo(x + h * .1, y - h); g.lineTo(x + h * .34, y); g.lineTo(x - h * .34, y); g.fill();
     g.fillStyle = "#fff"; g.beginPath(); g.moveTo(x - h * .17, y - h * .68); g.lineTo(x + h * .17, y - h * .68); g.lineTo(x + h * .24, y - h * .4); g.lineTo(x - h * .24, y - h * .4); g.fill();
     g.fillStyle = "#d9501a"; g.fillRect(x - h * .46, y - h * .07, h * .92, h * .12);
@@ -113,7 +119,7 @@ export class Scene {
   }
 
   runner({ race, gap, i, passed }, time) {
-    const { g, W } = this, k = near(gap), h = this.H * 0.38 * k + 20;
+    const { g, W } = this, k = near(gap), h = (this.H * 0.38 * k + 20) * this.zoom;
     const o = this.at(gap, LANES[i % 5] * (0.62 + 0.38 * k));
     const bibW = Math.max(h * 0.42, 72), x = passed ? o.x + Math.sign(LANES[i % 5] || 1) * (k - 1) * W * 0.5 : Math.max(bibW / 2 + 6, Math.min(W - bibW / 2 - 6, o.x));
     const ph = time * (7.6 + race.speed * 1.4) + i * 1.7, y = o.y, up = Math.abs(Math.cos(ph)) * h * .03;

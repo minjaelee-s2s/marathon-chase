@@ -25,7 +25,6 @@ h1:focus { outline:0; }
 .seg span { display:grid; place-content:center; min-height:44px; border-radius:8px; background:var(--page); font-weight:700; }
 .seg input:checked + span { background:var(--blue); color:#fff; }
 .seg input:focus-visible + span { outline:3px solid var(--ink); outline-offset:2px; }
-.foot .pace p { margin-top:8px; font-size:15px; color:var(--ink); text-shadow:none; text-align:left; }
 #mypace { background:#fff; border-radius:7px; padding:14px 16px; margin-top:16px !important; } #mypace b { display:block; font-size:27px; color:var(--ink); }
 .alt { min-height:48px; border-radius:12px; background:#fff; font-weight:700; }
 .foot p { font-size:14px; line-height:1.45; color:#fff; font-weight:600; text-align:center; text-shadow:0 1px 3px #000c; }
@@ -72,7 +71,7 @@ a { color:var(--blue); font-weight:700; text-underline-offset:3px; }
 p { text-wrap:pretty; }
 .src { font-size:14px; color:var(--soft); }
 @media (min-width:640px) { .bibs { grid-template-columns:1fr 1fr; } .bibs .n { font-size:33px; } }
-@media (max-height:620px) { #intro h1 { font-size:34px; } #intro h1 br { display:none; } #intro .head p { font-size:16px; margin-top:8px; } .foot { gap:7px; } .pace { padding:7px 10px; } .pace legend { font-size:13px; line-height:1.3; } .seg { padding-top:4px; } .foot .pace p { margin-top:3px; font-size:13px; line-height:1.3; letter-spacing:-.02em; } .foot > p { font-size:12px; } .alt { min-height:44px; } .go { min-height:54px; } }
+@media (max-height:700px) { #intro { padding-top:16px; padding-bottom:12px; } #intro h1 { font-size:34px; } #intro h1 br { display:none; } #intro .head p { font-size:16px; margin-top:6px; } .foot { gap:7px; } .go { min-height:54px; } .pace { padding:7px 10px; } .pace legend { font-size:14px; } .foot > p { font-size:12px; line-height:1.35; } .alt { min-height:44px; } .back #lead,#saved a:nth-of-type(n+2) { display:none; } }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 
 /* 대회 목록과 대회별 페이지 */
@@ -96,3 +95,26 @@ blockquote { margin:0; background:#fff; border-radius:8px; padding:18px 20px; } 
 #end section { display:grid; gap:8px; grid-template-columns:minmax(0,1fr); }
 table { width:100%; border-collapse:collapse; background:#fff; border-radius:8px; } th,td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--rule); vertical-align:top; } th { white-space:nowrap; } td:last-child,thead th:last-child { text-align:right; white-space:nowrap; }
 tr.late td,tr.late th { color:var(--red); font-weight:700; }
+
+.seg.three { grid-template-columns:repeat(3,1fr); }
+#stepBox .seg { padding-top:0; }
+.foot #notice { background:var(--ink); color:#fff; border-radius:12px; padding:10px 14px; font-size:15px; text-shadow:none; text-align:left; }
+#saved { margin-top:12px; background:#fff; border-radius:12px; padding:8px 14px; display:grid; } #saved strong { font-size:14px; }
+#saved a { display:flex; justify-content:space-between; align-items:center; min-height:44px; color:var(--ink); text-decoration:none; border-top:1px solid var(--rule); } #saved strong + a { border:0; }
+#saved b { font-size:19px; color:var(--blue); } #saved b.over { color:var(--soft); } #saved a:nth-of-type(n+3) { display:none; }
+.back #intro h1 { font-size:34px; } .back #intro h1 br { display:none; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .line { background:#fff; }
+#aiNote { font-weight:600; } #aiNote + .bibs { margin-top:-16px; }
+/* 주별 근거: 칸 하나가 답변 하나 */
+.ev { background:#fff; border-radius:8px; padding:4px 16px; } .ev details + details { border-top:1px solid var(--rule); }
+.ev summary { display:grid; grid-template-columns:5.6em 1fr auto; gap:10px; align-items:center; min-height:46px; cursor:pointer; list-style:none; font-weight:700; } .ev summary::-webkit-details-marker { display:none; }
+.cells { display:flex; gap:4px; } .cells i { flex:0 1 20px; height:16px; border-radius:2px; background:#d3dee6; } .cells i.bad { background:var(--red); }
+.ct { font-size:15px; } .ev ul { list-style:none; padding:0 0 12px; } .ev details p { padding-bottom:12px; } .ev li b { font-family:inherit; font-weight:800; }
+@media (max-width:359px) { .ev { padding:4px 10px; } .ev summary { gap:6px; font-size:15px; } }
+.foot .alt { font-size:16px; padding:0 8px; }
+/* 넓은 화면: 글은 왼쪽, 조작은 오른쪽, 길은 가운데 */
+@media (min-width:900px) {
+  #intro { flex-direction:row; align-items:flex-end; padding:48px 4vw; }
+  #intro > .head { align-self:flex-start; max-width:350px; margin:0; } #intro > .foot { max-width:350px; margin:0; }
+  #intro h1 { font-size:76px; }
+}

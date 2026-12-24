@@ -1,4 +1,3 @@
-import data from "./races.js";
 import { GOAL_MIN, LENGTH, STEP_M, StepDetector, cadence, finishMin, needSpm, setup, speedOf, tick } from "./game.js";
 import { DISPLAY, Scene, status } from "./scene.js";
 
@@ -9,15 +8,74 @@ const day = iso => { const [, m, d] = iso.split("-").map(Number); return `${m}�
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 const scene = new Scene($("c"));
-document.fonts?.load(`20px ${DISPLAY}`, data.races.map(r => r.name + r.short.join("")).join("") + "일전0123456789").catch(() => {}); // 못 받으면 기본 글꼴로 그린다
-let view = "intro", s = setup(data.races, Date.now());
-let steps = [], detector, mode, last = 0, clock = 0, began = 0, pace = 0, sayUntil = 0, sensorSeen, lock;
+scene.draw({ time: 0, dist: 0, runners: [], gone: [], sign: 0, bob: 0 }); // 받는 동안에도 길은 보인다
 
-$("lead").querySelector("a").nextSibling.textContent = s.open.length ? ` 중 ${s.open.length}곳만 접수 중입니다. 완주할 페이스로 뛰어 마감 전에 잡으세요.` : " 가운데 지금 접수 중인 곳이 없습니다.";
-$("go").disabled = $("goTap").disabled = !s.open.length;
+// 대회 정보를 받는다. 늦으면 늦다고, 실패하면 무엇을 할 수 있는지 알리고 다시 시도하게 한다.
+function notice(text, retry = false) { $("notice").textContent = text; $("notice").hidden = !text; $("retry").hidden = !retry; }
+async function load() {
+  for (;;) {
+    const slow = setTimeout(() => notice("연결이 느립니다. 계속 불러오는 중이고, 아래로 내리면 대회 목록은 지금 볼 수 있습니다."), 1500);
+    const stop = new AbortController(), limit = setTimeout(() => stop.abort(), 12000);
+    try {
+      const res = await fetch("data.json", { signal: stop.signal, cache: "no-cache" });
+      if (!res.ok) throw new Error(res.status);
+      const d = await res.json();
+      if (!d.races?.length) { notice("받은 대회 정보가 비어 있습니다. 잠시 뒤 다시 불러오거나 아래 목록에서 대회를 보세요.", true); }
+      else return d;
+    } catch {
+      notice(navigator.onLine === false ? "인터넷이 끊겨 있습니다. 연결한 뒤 다시 불러오세요." : "대회 정보를 불러오지 못했습니다. 다시 불러오거나 아래 목록에서 대회를 보세요.", true);
+    } finally { clearTimeout(slow); clearTimeout(limit); }
+    await new Promise(ok => { $("retry").onclick = ok; });
+    notice("대회 정보를 다시 불러오는 중입니다.");
+  }
+}
+const data = await load();
+
+// 이 기기에만 남기는 기록: 고른 AI, 걸음 길이, 잡은 대회
+const store = { ai: "all", cm: 70, caught: [] };
+try { Object.assign(store, JSON.parse(localStorage.getItem("marathon-chase") ?? "{}")); } catch { /* 저장을 막은 브라우저에서는 기록 없이 쓴다 */ }
+const save = () => { try { localStorage.setItem("marathon-chase", JSON.stringify(store)); } catch { /* 위와 같음 */ } };
+const group = () => data.groups.find(g => g.id === store.ai);
+// 고른 AI가 답한 대회만 남긴다. 그 AI가 댄 대회 중 지금 신청되는 곳이 없으면 다른 AI가 댄 대회로 뛴다.
+function pick() {
+  const now = Date.now(), g = group();
+  if (!g) return setup(data.races, now);
+  const mine = setup(data.races.filter(r => r.by[g.id]).map(r => ({ ...r, answers: r.by[g.id], late: r.lateBy[g.id] })), now);
+  if (mine.open.length) return mine;
+  return { ...setup(data.races, now), gone: mine.gone, notyet: mine.notyet, borrowed: true };
+}
+
+document.fonts?.load(`20px ${DISPLAY}`, data.races.map(r => r.name + r.short.join("")).join("") + "일전0123456789").catch(() => {}); // 못 받으면 기본 글꼴로 그린다
+let view = "intro", s = pick();
+let gapBox = null, steps = [], detector, mode, last = 0, clock = 0, began = 0, pace = 0, sayUntil = 0, sensorSeen, lock;
+
+// 고른 AI에 맞춰 첫 화면을 바꾼다
+function intro() {
+  s = pick();
+  const g = group(), a = el("a", g && !g.late ? `답변 ${g.total}개` : `답변 ${g ? g.total : data.total}개 중 ${g ? g.late : data.late}개`); a.href = "#board";
+  const n = s.open.length;
+  $("lead").replaceChildren(`첫 10km 대회를 ${g ? g.label : "AI"}에 물었더니 `, a, g && !g.late ? "에는 접수가 끝난 대회가 없었습니다. " : "에 접수가 끝난 대회가 나왔습니다. ",
+    !n ? "지금 접수 중인 대회는 없습니다." : s.borrowed ? `${g.label}가 댄 대회 중 지금 신청되는 곳은 없어, 다른 AI가 댄 ${n}곳을 뛰어서 잡습니다.` : `지금 신청되는 ${n}곳을 뛰어서 잡으세요.`);
+  $("go").disabled = $("goTap").disabled = !n; $("who").hidden = false;
+  const old = Math.floor((Date.now() - Date.parse(data.weeks[1] + "T00:00:00+09:00")) / 864e5) >= 14;
+  notice(!n ? "다음 접수를 기다리는 대회를 아래 목록에서 보세요."
+    : !data.update.ok || old ? `새 측정 주를 받지 못해 ${day(data.weeks[1])} 주 자료를 보여 줍니다. 접수 상태는 공식 페이지에서 확인하세요.` : "");
+  // 다시 온 사람: 지난번 잡은 대회의 남은 날짜를 먼저 보여 준다
+  const all = setup(data.races, Date.now()), mine = store.caught.map(id => all.open.find(r => r.id === id) ?? all.gone.find(r => r.id === id)).filter(Boolean);
+  $("saved").hidden = !mine.length;
+  $("saved").replaceChildren(el("strong", "지난번에 잡은 대회"), ...mine.map(r => {
+    const row = link("", r.official), over = r.daysAgo !== undefined;
+    row.append(el("span", r.name), el("b", over ? "접수 끝남" : status(r), over ? "over" : "")); return row;
+  }));
+  document.body.classList.toggle("back", !!mine.length);
+}
+$("ai").append(...[{ id: "all", label: "전체" }, ...data.groups].map(g => {
+  const l = el("label"), i = el("input"); i.type = "radio"; i.name = "ai"; i.value = g.id; i.checked = g.id === store.ai;
+  i.onchange = () => { store.ai = g.id; save(); intro(); }; l.append(i, el("span", g.label)); return l;
+}));
 
 // 걸음 길이를 고르면 완주에 필요한 박자가 정해진다
-let cm = 70, need, beat = 0, beatTime = 0;
+let cm = [65, 70, 75, 80].includes(store.cm) ? store.cm : 70, need, beat = 0, beatTime = 0;
 const hm = min => { const m = Math.round(min); return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}`; };
 function choose(v) {
   cm = v; need = needSpm(cm);
@@ -26,9 +84,11 @@ function choose(v) {
 }
 $("seg").append(...[65, 70, 75, 80].map(v => {
   const l = el("label"), i = el("input"); i.type = "radio"; i.name = "step"; i.value = v; i.checked = v === cm;
-  i.onchange = () => choose(v); l.append(i, el("span", `${v}cm`)); return l;
+  i.onchange = () => { choose(v); store.cm = v; save(); }; l.append(i, el("span", `${v}cm`)); return l;
 }));
 choose(cm);
+intro();
+$("stepOpen").onclick = () => { const b = $("stepBox"); b.hidden = !b.hidden; $("stepOpen").setAttribute("aria-expanded", String(!b.hidden)); };
 
 function step(now) { steps.push(now); if (steps.length > 40) steps.shift(); }
 addEventListener("devicemotion", e => {
@@ -48,7 +108,7 @@ async function start(want) {
       if (!window.DeviceMotionEvent || (ask && await ask.call(DeviceMotionEvent) !== "granted")) mode = "tap";
     } catch { mode = "tap"; }
   }
-  s = setup(data.races, Date.now()); steps = []; detector = new StepDetector(); sensorSeen = false; pace = beat = beatTime = 0;
+  s = pick(); steps = []; detector = new StepDetector(); sensorSeen = false; pace = beat = beatTime = 0;
   $("slots").replaceChildren(...s.open.map(r => { const li = el("li"); li.append(r.short[0], el("br"), r.short[1]); li.id = "slot-" + r.id; li.setAttribute("aria-hidden", "true"); return li; }));
   $("intro").hidden = $("end").hidden = $("board").hidden = true; document.body.classList.add("play"); beatOff();
   $("slots").style.gridTemplateColumns = `repeat(${s.open.length},1fr)`; $("run").hidden = $("c").hidden = false; $("tap").hidden = mode !== "tap";
@@ -81,7 +141,10 @@ function frame(now) {
     if (s.time >= LENGTH || s.open.every(r => r.caught && clock - r.at > 1.1)) return finish();
   }
   const t = calm && view === "intro" ? 0.4 : clock, idle = view === "intro";
+  // 좁은 화면에서는 글과 버튼 사이 빈자리에 주자를 세우고, 출발하면 화면 전체로 넓힌다
+  if (idle) gapBox = innerWidth < 900 ? [document.querySelector(".head").getBoundingClientRect().bottom + scrollY, document.querySelector(".foot").getBoundingClientRect().top + scrollY] : null;
   scene.draw({
+    frame: gapBox, mix: idle ? 1 : Math.max(0, 1 - (clock - began) / (calm ? 0.01 : 0.7)),
     time: t, dist: idle ? t * 2.2 : s.distance, gone: s.gone,
     sign: idle ? 0 : 1 - (1 - Math.min(1, (clock - began) / 0.6)) ** 3,
     bob: idle || calm ? 0 : -Math.abs(Math.sin(s.distance / STEP_M * Math.PI)) * 5 * Math.min(1, pace),
@@ -97,7 +160,11 @@ function finish() {
   const known = mode === "run" && beatTime >= 10, avg = Math.round(beat / beatTime);
   $("mypace").hidden = !known;
   if (known) $("mypace").replaceChildren(el("b", `10km 약 ${hm(finishMin(avg, cm))}`), `평균 1분에 ${avg}걸음, 한 걸음 ${cm}cm로 계산한 추정 페이스입니다. 목표는 ${hm(GOAL_MIN)}입니다.`);
-const more = r => { const a = el("a", "대회 기록 보기"); a.href = `race/${r.id}/`; return a; };
+  const g = group();
+  $("aiNote").textContent = g ? (s.borrowed ? `${g.label} 답변 ${g.total}개에는 지금 신청되는 대회가 없어 다른 AI가 댄 대회로 뛰었습니다.` : `${g.label} 답변 ${g.total}개에 나온 대회로 뛰었습니다.`) : `모든 AI 답변 ${data.total}개에 나온 대회로 뛰었습니다.`;
+  store.caught = [...new Set([...got.map(r => r.id), ...store.caught])].slice(0, 6); save();
+  $("signBox").hidden = !s.gone.length;
+  const more = r => { const a = el("a", "대회 기록 보기"); a.href = `race/${r.id}/`; return a; };
   $("got").replaceChildren(...[...got].sort((a, b) => (a.left ?? 0) - (b.left ?? 0)).map(r => {
     const li = el("li", null, r.left === null || r.left <= 14 ? "hot" : ""), d = el("p", null, "links");
     if (r.deadline) { const a = el("a", "마감 알림 넣기"); a.href = `race/${r.id}/deadline.ics`; d.append(a); }
@@ -111,10 +178,10 @@ const more = r => { const a = el("a", "대회 기록 보기"); a.href = `race/${
   }));
   $("gone").replaceChildren(...[...s.gone].sort((a, b) => !!b.quote - !!a.quote || b.answers - a.answers).map(r => {
     const li = el("li"), t = el("div", null, "t"); t.append(el("b", r.name), el("b", `${r.daysAgo}일 전`)); li.append(t);
-    if (r.quote) {
+    if (r.quote && (!g || g.id === "gpt")) {
       const dl = el("dl", null, "versus");
       dl.append(el("dt", day(r.closed)), el("dd", "공식 홈페이지, 모집 마감"), el("dt", `${day(r.quote.week)} 주`), el("dd", `${r.quote.who}, “${r.quote.text}”`)); li.append(dl);
-    } else li.append(el("p", `${r.note} ${r.late ? `그 뒤에도 AI 답변 ${r.late}개에 이름이 나왔습니다.` : `AI 답변 ${data.total}개 중 ${r.answers}개에 나왔습니다.`}`));
+    } else li.append(el("p", `${r.note} ${r.late ? `그 뒤에도 ${g ? g.label : "AI"} 답변 ${r.late}개에 이름이 나왔습니다.` : `${g ? g.label : "AI"} 답변 ${g ? g.total : data.total}개 중 ${r.answers}개에 나왔습니다.`}`));
     const p = el("p", null, "links"); p.append(link("공식 페이지", r.official), link("GenRank 원문", r.genrank), more(r)); li.append(p); return li;
   }));
   $("beatText").textContent = `${hm(GOAL_MIN)} 목표에 맞는 1분 ${need}번 소리입니다. 밖에서 뛸 때 발을 맞춰 보세요.`;
@@ -159,4 +226,4 @@ $("share").onclick = async () => {
     else { await navigator.clipboard.writeText(`${text}\n${url}`); $("share").textContent = "복사했습니다"; }
   } catch (e) { if (e.name !== "AbortError") $("share").textContent = "보내지 못했습니다. 주소를 직접 복사하세요"; }
 };
-$("toBoard").onclick = e => { e.preventDefault(); beatOff(); s = setup(data.races, Date.now()); view = "intro"; $("end").hidden = true; $("intro").hidden = $("c").hidden = $("board").hidden = false; scene.resize(); $("board").scrollIntoView(); };
+$("toBoard").onclick = e => { e.preventDefault(); beatOff(); intro(); view = "intro"; $("end").hidden = true; $("intro").hidden = $("c").hidden = $("board").hidden = false; scene.resize(); $("board").scrollIntoView(); };

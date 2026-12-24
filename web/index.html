@@ -3,17 +3,23 @@
 <main id="intro">
   <div class="head">
     <h1>접수 마감 <br>추격전</h1>
-    <p id="lead">첫 10km 대회를 찾나요? AI가 답한 <a href="#board">대회 {{races}}곳</a> 중 {{open}}곳만 접수 중입니다. 완주할 페이스로 뛰어 마감 전에 잡으세요.</p>
+    <p id="lead">첫 10km 대회를 AI에 물었더니 <a href="#board">답변 {{total}}개 중 {{late}}개</a>에 접수가 끝난 대회가 나왔습니다. 지금 신청되는 {{open}}곳을 뛰어서 잡으세요.</p>
+    <div id="saved" hidden></div>
   </div>
   <div class="foot">
-    <fieldset class="pace">
-      <legend>내 한 걸음 길이 (모르면 70cm)</legend>
-      <div class="seg" id="seg"></div>
-      <p id="need" role="status">10km를 1시간 30분에 뛰려면 1분에 159걸음</p>
+    <p id="notice" role="status">대회 정보를 불러오는 중입니다.</p>
+    <button class="alt" id="retry" hidden>다시 불러오기</button>
+    <fieldset class="pace" id="who" hidden>
+      <legend>평소 어떤 AI에게 묻나요?</legend>
+      <div class="seg three" id="ai"></div>
     </fieldset>
-    <button class="go" id="go">제자리에서 뛰어 잡기</button>
-    <button class="alt" id="goTap">버튼을 눌러 잡기</button>
-    <p>주변을 비우고 휴대폰을 꼭 쥐세요. 움직임 정보는 저장하거나 보내지 않습니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a></p>
+    <button class="go" id="go" disabled>제자리에서 뛰어 잡기</button>
+    <div class="two">
+      <button class="alt" id="goTap" disabled>버튼을 눌러 잡기</button>
+      <button class="alt" id="stepOpen" aria-expanded="false" aria-controls="stepBox">걸음 길이 바꾸기</button>
+    </div>
+    <div class="pace" id="stepBox" hidden><div class="seg" id="seg" role="group" aria-label="내 한 걸음 길이"></div></div>
+    <p><span id="need">10km를 1시간 30분에 뛰려면 1분에 159걸음</span><br>휴대폰을 꼭 쥐고 뛰세요. 움직임은 저장하지 않고, 잡은 대회는 이 기기에만 저장합니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a></p>
   </div>
 </main>
 
@@ -32,14 +38,16 @@
 
 <main id="end" hidden>
   <header><h1 id="title" tabindex="-1"></h1><p id="sum"></p><p id="mypace"></p></header>
+  <p id="aiNote"></p>
   <ul id="got" class="bibs"></ul>
   <section id="missBox"><h2>아직 접수 중이지만 놓친 대회</h2><ul id="miss" class="rows"></ul></section>
+  {{feed}}
   <section>
     <h2>이 박자로 연습하기</h2>
     <p id="beatText"></p>
     <button class="alt line" id="beat" aria-pressed="false">박자 소리 켜기</button>
   </section>
-  <section class="sign">
+  <section class="sign" id="signBox">
     <h2>아무리 뛰어도 못 잡는 대회</h2>
     <p>접수가 끝났지만 최근 9주 AI 답변에 나온 대회입니다.</p>
     <ul id="gone"></ul>

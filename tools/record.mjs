@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const [out, kind = "shots", W = 390, H = 844] = process.argv.slice(2);
 const root = join(dirname(fileURLToPath(import.meta.url)), "../docs"), FPS = 30;
-const types = { svg: "image/svg+xml", html: "text/html", js: "text/javascript", css: "text/css" };
+const types = { svg: "image/svg+xml", html: "text/html", js: "text/javascript", css: "text/css", json: "application/json" };
 const web = createServer(async (q, r) => {
   const f = normalize(q.url.split("?")[0]).replace(/\/$/, "/index.html");
   try { r.setHeader("content-type", types[f.split(".").pop()] ?? "text/plain"); r.end(await readFile(join(root, f))); } catch { r.statusCode = 404; r.end(); }
