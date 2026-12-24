@@ -109,7 +109,7 @@ async function start(want) {
     } catch { mode = "tap"; }
   }
   s = pick(); steps = []; detector = new StepDetector(); sensorSeen = false; pace = beat = beatTime = 0;
-  $("slots").replaceChildren(...s.open.map(r => { const li = el("li"); li.append(r.short[0], el("br"), r.short[1]); li.id = "slot-" + r.id; li.setAttribute("aria-hidden", "true"); return li; }));
+  $("slots").replaceChildren(...s.open.map(r => { const li = el("li"); li.append(r.short[0], el("br"), r.short[1]); li.id = "slot-" + r.id; return li; }));
   $("intro").hidden = $("end").hidden = $("board").hidden = true; document.body.classList.add("play"); beatOff();
   $("slots").style.gridTemplateColumns = `repeat(${s.open.length},1fr)`; $("run").hidden = $("c").hidden = false; $("tap").hidden = mode !== "tap";
   scrollTo(0, 0); scene.resize();
@@ -129,7 +129,7 @@ function frame(now) {
     if (spm) { beat += spm * dt; beatTime += dt; }
     for (const r of tick(s, pace, dt)) {
       r.at = clock; say(`${r.name} 잡았다!`); navigator.vibrate?.(120);
-      const slot = $("slot-" + r.id); slot.classList.add("on"); slot.removeAttribute("aria-hidden");
+      const slot = $("slot-" + r.id); slot.classList.add("on");
     }
     if (now > sayUntil) {
       const tap = mode === "tap";
@@ -146,7 +146,8 @@ function frame(now) {
   scene.draw({
     frame: gapBox, mix: idle ? 1 : Math.max(0, 1 - (clock - began) / (calm ? 0.01 : 0.7)),
     time: t, dist: idle ? t * 2.2 : s.distance, gone: s.gone,
-    sign: idle ? 0 : 1 - (1 - Math.min(1, (clock - began) / 0.6)) ** 3,
+    // 이미 떠난 대회는 처음 8초만 보여 주고 올려서, 잡을 주자가 먼저 보이게 한다
+    sign: idle ? 0 : clock - began < 8 ? 1 - (1 - Math.min(1, (clock - began) / 0.6)) ** 3 : Math.max(0, 1 - (clock - began - 8) / 0.5),
     bob: idle || calm ? 0 : -Math.abs(Math.sin(s.distance / STEP_M * Math.PI)) * 5 * Math.min(1, pace),
     runners: s.open.map((race, i) => ({ race, i, gap: race.caught ? -(clock - race.at) * 9 : race.gap, passed: race.caught })).filter(r => r.gap > -6.8),
   });
@@ -166,11 +167,11 @@ function finish() {
   $("signBox").hidden = !s.gone.length;
   const more = r => { const a = el("a", "대회 기록 보기"); a.href = `race/${r.id}/`; return a; };
   $("got").replaceChildren(...[...got].sort((a, b) => (a.left ?? 0) - (b.left ?? 0)).map(r => {
-    const li = el("li", null, r.left === null || r.left <= 14 ? "hot" : ""), d = el("p", null, "links");
+    const li = el("li", null, r.left === null || r.left <= 14 ? "hot" : ""), d = el("p", null, "links"), left = el("p", null, "day");
+    left.append(...(r.left === null ? [el("b", "추가"), "접수 중"] : r.left <= 1 ? [el("b", "곧"), "마감"] : [el("b", `${r.left}일`), "남음"]));
+    const apply = link("신청 확인하기", r.official); apply.className = "apply"; d.append(apply);
     if (r.deadline) { const a = el("a", "마감 알림 넣기"); a.href = `race/${r.id}/deadline.ics`; d.append(a); }
-    d.append(more(r));
-    const bar = link("", r.official); bar.className = "bar"; bar.append(el("span", status(r)), el("span", "신청 확인하기"));
-    li.append(el("p", r.name, "n"), el("p", `${day(r.date)} 대회. ${r.note}`, "d"), d, bar); return li;
+    d.append(more(r)); li.append(left, el("p", r.name, "n"), el("p", `${day(r.date)} 대회. ${r.note}`, "d"), d); return li;
   }));
   $("missBox").hidden = !miss.length;
   $("miss").replaceChildren(...miss.map(r => {

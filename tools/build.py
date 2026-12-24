@@ -95,7 +95,7 @@ def page(path, title, desc, body, og, depth=0, extra=""):
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#5fb4ee">
+<meta name="theme-color" content="#0b7a48">
 <link rel="icon" href="{up}icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,7 +138,7 @@ home = (home.replace("{{feed}}", FEED).replace("{{races}}", str(len(races))).rep
         .replace("{{board}}", f"""<h1 class="big">AI가 답한 10km 대회 {len(races)}곳의 접수 상태</h1>
 <p class="lede">“{h(ans['question'])}”라고 물었을 때 나온 답변 {total}개 가운데 <b>{len(late_answers)}개</b>에는 그 주에 이미 접수가 끝난 대회 이름이 있었습니다. 접수가 끝났다고 함께 알려 준 답변도 일부 들어 있습니다.</p>
 {evidence()}
-<p class="src">칸 하나가 AI 답변 하나입니다. 빨간 칸은 그 주에 이미 접수가 끝난 대회가 나온 답변입니다. 주를 누르면 어느 AI가 어떤 대회를 댔는지 나옵니다. 출처: <a href="{Q_URL}">GenRank.com 질문 원문</a>, {SPAN}</p>
+<p class="src">칸 하나가 AI 답변 하나입니다. 주황 칸은 그 주에 이미 접수가 끝난 대회가 나온 답변입니다. 주를 누르면 어느 AI가 어떤 대회를 댔는지 나옵니다. 출처: <a href="{Q_URL}">GenRank.com 질문 원문</a>, {SPAN}</p>
 {STALE}
 {group("지금 신청할 수 있는 대회", ("open", "extra"))}
 {FEED}
@@ -210,14 +210,15 @@ for r in races:
     seoul = '<p>추천한 답변만 읽어 나눠 보니 19개 중 17개가 접수 종료를 알리지 않았습니다. Claude로 문맥을 읽어 한 번 분류했고 따로 검산하지는 않았습니다.</p>' if r["id"] == "seoul" else ""
     when = f'<p class="when">{full(r["date"])} 대회</p>' if r.get("date") else ""
     body = f"""<main class="doc">
-<p class="crumb"><a href="../../">접수 마감 추격전</a></p>
+<header class="top"><p class="crumb"><a href="../../">접수 마감 추격전</a></p>
 <h1 class="big">{h(r["name"])}</h1>
 <p class="stateline">{state(r)}</p>
-{when}<p class="lede">{key}</p>
+{when}</header>
+<p class="lede">{key}</p>
 {STALE}{said}{seoul}
 <div class="acts">{act}</div>
 <section><h2>AI 답변에 언제 나왔나</h2>
-<p>“{h(ans["question"])}” 답변 {total}개 중 <b>{r["answers"]}개</b>에 나왔습니다. <a href="{r["genrank"]}">GenRank에서 이 대회 보기</a></p>
+<p>“{h(ans["question"])}” 답변 {total}개 중 <b>{r["answers"]}개</b>에 나왔습니다. <a class="keep" href="{r["genrank"]}">GenRank에서 이 대회 보기</a></p>
 <div class="wide"><table><thead><tr><th scope="col">측정 주</th><th scope="col">이름이 나온 AI</th><th scope="col">답변 수</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 {SOURCE}
 <p><a href="../../#board">다른 대회 {len(races) - 1}곳 보기</a></p>
@@ -231,7 +232,7 @@ for r in races:
         body, r["id"], 2), encoding="utf-8")
 
 (DOCS / "404.html").write_text(page("404.html", "없는 주소입니다 | 접수 마감 추격전", "주소가 바뀌었거나 없는 페이지입니다. 처음 화면에서 대회를 다시 고르세요.",
-    f'<main class="doc"><h1 class="big">없는 주소입니다</h1><p class="lede">주소가 바뀌었거나 없는 페이지입니다.</p><p><a class="go link" href="{SITE}/">처음으로 가기</a></p></main>', "home")
+    f'<main class="doc"><header class="top"><h1 class="big">없는 주소입니다</h1></header><p class="lede">주소가 바뀌었거나 없는 페이지입니다.</p><p><a class="go link" href="{SITE}/">처음으로 가기</a></p></main>', "home")
     .replace('href="style.css"', f'href="{SITE}/style.css"').replace('href="icon.svg"', f'href="{SITE}/icon.svg"'), encoding="utf-8")
 (DOCS / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
 (DOCS / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

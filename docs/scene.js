@@ -1,7 +1,8 @@
 // 달리는 장면 그리기. 상태는 app.js가 넘겨준다.
 
-const SHIRTS = ["#ff5b4d", "#ffc629", "#12a57c", "#8a5cf0", "#ff8fb4"];
-const SKINS = ["#e9b48f", "#d99b72", "#f0c3a0", "#c98a62", "#e9b48f"];
+// 포스터처럼 한 사람을 한 색의 밝음·중간·어두움 세 잉크로만 그린다
+const INKS = [["#ff9a63", "#f0541e", "#9c2f08"], ["#ffec8a", "#ffc81f", "#b57f00"], ["#c4e9f8", "#5bb8e6", "#1f6c9c"], ["#ffffff", "#d3dfd7", "#7d9386"], ["#e2f58f", "#a8d63b", "#567f12"]];
+const FIELD = "#0b7a48", DEEP = "#064a2b", INK = "#10241a", LIME = "#a8d63b", GO = "#ffd426";
 const LANES = [-0.46, 0.46, -0.98, 0.98, 0];
 export const DISPLAY = '"Do Hyeon","BM Dohyeon","BM DoHyeon OTF","Pretendard","Apple SD Gothic Neo",sans-serif';
 const TEXT = '"Pretendard","Apple SD Gothic Neo",sans-serif';
@@ -39,22 +40,12 @@ export class Scene {
     g.restore();
   }
 
+  // 하늘은 표지판과 같은 초록 한 면. 길 끝에 결승 아치 하나만 세운다
   sky() {
-    const { g, W, hy } = this;
-    const s = g.createLinearGradient(0, -20, 0, hy);
-    s.addColorStop(0, "#5fb4ee"); s.addColorStop(0.7, "#bfe3f7"); s.addColorStop(1, "#fff0d2");
-    g.fillStyle = s; g.fillRect(-10, -40, W + 20, hy + 41);
-    // 강 건너 아파트
-    const unit = 34;
-    for (let layer = 0; layer < 2; layer++) {
-      g.fillStyle = layer ? "#7f9fb8" : "#a9c5d8";
-      for (let i = -1; i < W / unit + 1; i++) {
-        const n = Math.abs(Math.sin((i + 3) * 12.9 + layer * 7.7) * 43758.5) % 1;
-        const h = (layer ? 12 : 30) + n * (layer ? 26 : 34), w = unit * (layer ? 0.82 : 0.62);
-        g.fillRect(i * unit + layer * 14, hy - h, w, h);
-        if (layer) { g.fillStyle = "#9db8cc"; for (let y = hy - h + 5; y < hy - 4; y += 7) g.fillRect(i * unit + layer * 14 + 4, y, w - 8, 2.4); g.fillStyle = "#7f9fb8"; }
-      }
-    }
+    const { g, W, hy } = this, w = 64, h = 30, x = W / 2 - w / 2;
+    g.fillStyle = FIELD; g.fillRect(-10, -40, W + 20, hy + 41);
+    g.fillStyle = "#fff"; g.fillRect(x, hy - h, w, 15); g.fillRect(x, hy - h, 5, h); g.fillRect(x + w - 5, hy - h, 5, h);
+    g.fillStyle = INK; g.font = `400 13px ${DISPLAY}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("10km", W / 2, hy - h + 8.5);
   }
 
   at(z, side) { // 거리 z, 길 폭 기준 가로 위치 side
@@ -64,36 +55,29 @@ export class Scene {
 
   ground(dist) {
     const { g, W, H, hy, road, floor } = this, cx = W / 2;
-    const grass = g.createLinearGradient(0, hy, 0, H);
-    grass.addColorStop(0, "#b9c98d"); grass.addColorStop(1, "#86a45a");
-    g.fillStyle = grass; g.fillRect(-10, hy, W + 20, H - hy + 40);
+    g.fillStyle = LIME; g.fillRect(-10, hy, W + 20, H - hy + 40);
     const edge = s => { const b = (H + 60 - hy) / (floor - hy); return cx + road * 1.25 * s * b; };
     const quad = (a, b, color) => { g.fillStyle = color; g.beginPath(); g.moveTo(cx + a * 3, hy); g.lineTo(cx + b * 3, hy); g.lineTo(edge(b), H + 60); g.lineTo(edge(a), H + 60); g.fill(); };
-    quad(-1.06, 1.06, "#eef1f3"); quad(-1, 1, "#4a5057");
-    quad(-0.235, -0.205, "#2f7bff"); quad(-0.195, -0.165, "#2f7bff"); // 마라톤 최단 코스를 알리는 파란 선
+    quad(-1.05, 1.05, "#fff"); quad(-1, 1, INK);
+    quad(-0.215, -0.185, "#5bb8e6"); // 마라톤 최단 코스를 알리는 파란 선
     const strip = (side, w, z, len, color) => {
       const a = near(z), b = near(z + len), ya = hy + (floor - hy) * a, yb = hy + (floor - hy) * b, c = road * 1.25;
       g.fillStyle = color; g.beginPath();
       g.moveTo(cx + c * (side - w) * a, ya); g.lineTo(cx + c * (side + w) * a, ya); g.lineTo(cx + c * (side + w) * b, yb); g.lineTo(cx + c * (side - w) * b, yb); g.fill();
     };
-    for (let z = -6 - dist % 8 + 8; z < 150; z += 8) strip(0.3, 0.014, z - 5, 3.4, "#f4f6f7");
+    // 길가는 나무 대신 뒤로 흐르는 띠로 속도를 보인다
+    for (const [side, w, step, len, c] of [[1.35, .07, 22, 15, FIELD], [1.75, .035, 13, 7, "#fff"], [2.2, .13, 31, 20, FIELD], [2.9, .06, 17, 10, "#fff"], [3.7, .2, 37, 24, FIELD]])
+      for (const s of [-1, 1]) for (let z = -7 - (dist + (s > 0 ? step * .4 : 0)) % step; z < 170; z += step) if (z + len > -6) strip(s * side, w, Math.max(-7, z), len + Math.min(0, z + 7), c);
+    for (let z = -6 - dist % 8 + 8; z < 150; z += 8) strip(0.3, 0.014, z - 5, 3.4, "#fff");
     const gapT = 15, far = 6;
     for (let n = far; n >= 0; n--) {
       const z = n * gapT - dist % gapT;
       for (const s of [-1, 1]) {
-        const o = this.at(z + (s > 0 ? 7 : 0), s * 1.42); if (z + (s > 0 ? 7 : 0) > -6) this.tree(o);
         const c = this.at(z + 4, s * 1.0); if (z + 4 > -6) this.cone(c);
       }
     }
   }
 
-  tree({ x, y, k }) {
-    const g = this.g, h = this.H * 0.44 * k * this.zoom;
-    g.fillStyle = "#7a5a41"; g.fillRect(x - h * .025, y - h * .5, h * .05, h * .5);
-    for (const [dx, dy, r, c] of [[0, .72, .2, "#4f8a4b"], [-.11, .56, .15, "#437b42"], [.12, .58, .15, "#5f9c55"]]) {
-      g.fillStyle = c; g.beginPath(); g.arc(x + dx * h, y - dy * h, r * h, 0, 7); g.fill();
-    }
-  }
   cone({ x, y, k }) {
     const g = this.g, h = this.H * 0.062 * k * this.zoom;
     g.fillStyle = "#ff6a2b"; g.beginPath(); g.moveTo(x - h * .1, y - h); g.lineTo(x + h * .1, y - h); g.lineTo(x + h * .34, y); g.lineTo(x - h * .34, y); g.fill();
@@ -106,63 +90,70 @@ export class Scene {
     const { g, W, H, hy } = this, w = Math.min(330, W - 44), rows = gone.slice(0, 3);
     const small = H < 660, line = small ? 21 : Math.min(29, H * 0.036), pad = small ? 11 : 40, h = pad + rows.length * line + (small ? 11 : 8), x = (W - w) / 2;
     const y = Math.max(small ? 98 : 0, hy - h - H * 0.085) - (1 - t) * (h + hy);
-    g.fillStyle = "#8a949c"; for (const px of [x + 22, x + w - 30]) g.fillRect(px, y + h, 8, Math.max(0, hy + 6 - y - h));
-    g.fillStyle = "#0a7a4f"; g.beginPath(); g.roundRect(x, y, w, h, 9); g.fill();
-    g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.roundRect(x + 5, y + 5, w - 10, h - 10, 6); g.stroke();
+    g.fillStyle = "#fff"; for (const px of [x + 22, x + w - 30]) { g.fillRect(px, y + h, 8, Math.max(0, hy + 22 - y - h)); if (t === 1) { g.fillStyle = INK; g.fillRect(px - 5, hy + 20, 18, 5); g.fillStyle = "#fff"; } }
+    g.fillStyle = DEEP; g.beginPath(); g.roundRect(x, y, w, h, 9); g.fill();
+    g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.roundRect(x + 5, y + 5, w - 10, h - 10, 6); g.stroke();
     g.textBaseline = "middle"; g.fillStyle = "#fff"; g.textAlign = "left"; g.font = `600 13px ${TEXT}`;
     if (!small) g.fillText("접수가 끝나 이미 떠난 대회", x + 18, y + 24);
     rows.forEach((r, i) => {
       const ry = y + pad + line * (i + .5);
       g.font = `400 ${line * .74}px ${DISPLAY}`; g.textAlign = "left"; g.fillText(r.name.replace(" 10km", ""), x + 18, ry);
-      g.fillStyle = "#ffe14a"; g.textAlign = "right"; g.fillText(`${r.daysAgo}일 전${small ? " 떠남" : ""}`, x + w - 18, ry); g.fillStyle = "#fff";
+      g.fillStyle = GO; g.textAlign = "right"; g.fillText(`${r.daysAgo}일 전${small ? " 떠남" : ""}`, x + w - 18, ry); g.fillStyle = "#fff";
     });
   }
 
   runner({ race, gap, i, passed }, time) {
     const { g, W } = this, k = near(gap), h = (this.H * 0.38 * k + 20) * this.zoom;
-    const o = this.at(gap, LANES[i % 5] * (0.62 + 0.38 * k));
+    const o = this.at(gap, LANES[i % 5] * (Math.abs(LANES[i % 5]) > .9 ? .88 + .1 * k : .6 + .4 * k));
     const bibW = Math.max(h * 0.42, 72), x = passed ? o.x + Math.sign(LANES[i % 5] || 1) * (k - 1) * W * 0.5 : Math.max(bibW / 2 + 6, Math.min(W - bibW / 2 - 6, o.x));
     const ph = time * (7.6 + race.speed * 1.4) + i * 1.7, y = o.y, up = Math.abs(Math.cos(ph)) * h * .03;
-    const limb = (pts, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = "round"; g.beginPath(); pts.forEach(([a, b], n) => g[n ? "lineTo" : "moveTo"](x + a * h, y - up - b * h)); g.stroke(); };
-    const skin = SKINS[i % 5], shirt = SHIRTS[i % 5];
-    g.fillStyle = "#0000002e"; g.beginPath(); g.ellipse(x, y, h * .17, h * .035, 0, 0, 7); g.fill();
-    // 다리: 한쪽이 디디면 다른 쪽 발바닥이 이쪽으로 올라온다
-    for (const s of [-1, 1]) {
-      const lift = Math.max(0, Math.sin(ph + (s > 0 ? Math.PI : 0))), fy = .035 + lift * .24, ky = .27 + lift * .02;
-      limb([[s * .055, .47], [s * .062, ky], [s * (.055 - lift * .012), fy]], h * .062, skin);
-      limb([[s * .055, .47], [s * .06, .37]], h * .1, "#1f2937");
-      g.fillStyle = lift > .3 ? "#dfe5ea" : "#fff"; g.beginPath();
-      g.ellipse(x + s * h * .058, y - up - h * (fy - .008), h * .034, h * (.022 + lift * .032), 0, 0, 7); g.fill();
-      g.strokeStyle = shirt; g.lineWidth = h * .01; g.stroke();
-    }
-    for (const s of [-1, 1]) {
-      const sw = Math.sin(ph + (s > 0 ? 0 : Math.PI)) * .045;
-      limb([[s * .125, .775], [s * .185, .64 + sw * .4], [s * .14, .6 + sw]], h * .045, skin);
-    }
+    const [light, mid, dark] = INKS[i % 5], swing = Math.sin(ph), sway = swing * .018;
     const P = (a, b) => [x + a * h, y - up - b * h];
-    g.fillStyle = shirt; g.beginPath(); g.moveTo(...P(-.06, .84)); g.quadraticCurveTo(...P(-.14, .82), ...P(-.135, .74)); g.lineTo(...P(-.095, .46)); g.lineTo(...P(.095, .46)); g.lineTo(...P(.135, .74)); g.quadraticCurveTo(...P(.14, .82), ...P(.06, .84)); g.fill();
-    limb([[0, .82], [0, .88]], h * .055, skin);
-    g.fillStyle = ["#3a2a20", "#1d1d22", "#5b3a26", "#1d1d22", "#3a2a20"][i % 5]; g.beginPath(); g.ellipse(...P(0, .94), h * .056, h * .066, 0, 0, 7); g.fill();
-    if (i % 2) { const t = Math.sin(ph) * .05; limb([[0, .95], [t * .6, .89], [t, .84]], h * .035, g.fillStyle); }
-    else { g.fillStyle = shirt; g.beginPath(); g.ellipse(...P(0, .965), h * .06, h * .045, 0, Math.PI, 0); g.fill(); g.fillRect(x - h * .06, y - up - h * .97, h * .12, h * .016); }
+    const poly = (c, ...pts) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, n) => g[n ? "lineTo" : "moveTo"](...P(...p))); g.fill(); };
+    // 굵기가 줄어드는 팔다리: [가로, 세로, 반지름] 점을 잇는다
+    const limb = (c, ...pts) => {
+      g.fillStyle = c;
+      pts.forEach(([a, b, r], n) => {
+        const [px, py] = P(a, b); g.beginPath(); g.arc(px, py, r * h, 0, 7); g.fill();
+        if (!n) return;
+        const [a0, b0, r0] = pts[n - 1], [qx, qy] = P(a0, b0), an = Math.atan2(py - qy, px - qx) + Math.PI / 2, ux = Math.cos(an) * h, uy = Math.sin(an) * h;
+        g.beginPath(); g.moveTo(qx + ux * r0, qy + uy * r0); g.lineTo(px + ux * r, py + uy * r); g.lineTo(px - ux * r, py - uy * r); g.lineTo(qx - ux * r0, qy - uy * r0); g.fill();
+      });
+    };
+    g.fillStyle = "#00000059"; g.beginPath(); g.ellipse(x, y, h * .17, h * .022, 0, 0, 7); g.fill();
+    // 다리: 디딘 다리는 곧게 가운데로, 접은 다리는 발바닥을 보이며 엉덩이 쪽으로
+    for (const s of swing > 0 ? [-1, 1] : [1, -1]) {
+      const lift = Math.max(0, s > 0 ? -swing : swing), c = lift > .15 ? dark : mid;
+      const knee = [s * (.058 + lift * .012), .27 + lift * .045, .036], foot = [s * (.036 + lift * .045), .04 + lift * .3, .02];
+      limb(c, [s * .052, .47, .06], knee); limb(c, knee, [(knee[0] + foot[0]) / 2 + s * .006, (knee[1] * .6 + foot[1] * .4), .037], foot);
+      const [a, b] = foot; poly(light, [a - .026, b + .012], [a + .026, b + .012], [a + s * .008 + .026, b - .036 - lift * .03], [a + s * .008 - .022, b - .036 - lift * .03]);
+    }
+    poly(dark, [-.098, .53], [.098, .53], [.118, .385], [.012, .4], [0, .43], [-.012, .4], [-.118, .385]);
+    // 팔: 팔꿈치를 뒤로 꺾어 번갈아 친다
+    for (const s of [-1, 1]) { const f = s * swing; limb(f > 0 ? mid : dark, [s * .135 + sway, .775, .036], [s * (.205 + f * .012), .655 + f * .045, .028], [s * (.15 - f * .02), .63 + f * .1, .02]); }
+    poly(mid, [-.05 + sway, .85], [.05 + sway, .85], [.155 + sway, .79 - sway], [.1, .5], [-.1, .5], [-.155 + sway, .79 + sway]);
+    poly(light, [-.05 + sway, .85], [-.02 + sway, .85], [-.05, .5], [-.1, .5], [-.155 + sway, .79 + sway]);
+    limb(dark, [sway, .84, .03], [sway, .89, .027]);
+    g.fillStyle = mid; g.beginPath(); g.ellipse(...P(sway, .935), h * .05, h * .062, 0, 0, 7); g.fill();
+    poly(dark, [sway - .052, .93], [sway - .048, .975], [sway - .02, 1.002], [sway + .02, 1.002], [sway + .048, .975], [sway + .052, .93]);
+    if (i % 2) limb(dark, [sway, .955, .022], [sway + swing * .035, .9, .02], [sway + swing * .06, .845, .008]);
     const L = passed ? 0 : this.lift.get(race.id) ?? 0, e = L * L * (3 - 2 * L), bibH = Math.max(h * .25, 38);
     const back = y - up - h * .665, flag = y - up * .5 - h * 1.06 - bibH / 2;
     const side = Math.sign(LANES[i % 5]), fx = x + (side ? W / 2 + side * Math.max(Math.abs(x - W / 2), bibW + 5) - x : W / 2 - x) * e;
-    if (e > .05) limb([[.13, .62], [(fx - x) / h, .62 + (.44 * e)]], 3, "#6b7680");
+    if (e > .05) limb("#fff", [.15, .63, .008], [(fx - x) / h, .63 + .43 * e, .008]);
     this.bib(race, fx, back + (flag - back) * e, bibW, bibH);
   }
 
   bib(r, x, cy, w, h) {
     const g = this.g, top = cy - h / 2, left = x - w / 2, urgent = r.left === null || r.left <= 14;
-    g.fillStyle = "#00000026"; g.beginPath(); g.roundRect(left + 1.5, top + 2.5, w, h, 4); g.fill();
-    g.fillStyle = "#fff"; g.beginPath(); g.roundRect(left, top, w, h, 4); g.fill();
-    g.fillStyle = urgent ? "#d62f1f" : "#1656c9"; g.beginPath(); g.roundRect(left, top + h * .66, w, h * .34, [0, 0, 4, 4]); g.fill();
+    // 급한 대회는 배번 전체가 노랗다
+    g.fillStyle = urgent ? GO : "#fff"; g.fillRect(left, top, w, h);
     g.textAlign = "center"; g.textBaseline = "middle";
     const fit = (text, max, font, weight, room) => { let f = max; g.font = `${weight} ${f}px ${font}`; const tw = g.measureText(text).width; if (tw > room) { f *= room / tw; g.font = `${weight} ${f}px ${font}`; } g.fillText(text, x, this.ty); };
-    this.ty = top + h * .35; g.fillStyle = "#14181d"; fit(r.short.join(" "), h * .42, DISPLAY, 400, w - 10);
-    this.ty = top + h * .84; g.fillStyle = "#fff"; fit(status(r), h * .24, TEXT, 700, w - 8);
-    if (h > 46) { g.fillStyle = "#9aa3ab"; for (const a of [left + 5, left + w - 5]) { g.beginPath(); g.arc(a, top + 5, 1.7, 0, 7); g.fill(); } }
+    this.ty = top + h * .36; g.fillStyle = INK; fit(r.short.join(" "), h * .42, DISPLAY, 400, w - 10);
+    this.ty = top + h * .76; fit(status(r), h * .27, TEXT, 800, w - 12);
+    if (h > 46) { for (const a of [left + 5, left + w - 5]) for (const b of [top + 5, top + h - 5]) { g.beginPath(); g.arc(a, b, 1.6, 0, 7); g.fill(); } }
   }
 }
 
-export const status = r => r.left === null ? "추가 접수 중" : r.left <= 1 ? "곧 마감" : `마감 ${r.left}일 전`;
+export const status = r => r.label ? r.label : r.left === null ? "추가 접수 중" : r.left <= 1 ? "곧 마감" : `마감 ${r.left}일 전`;

@@ -11,12 +11,12 @@ const data = JSON.parse(readFileSync(join(docs, "data.json"), "utf8"));
 const type = { html: "text/html", js: "text/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml", png: "image/png" };
 const LABEL = { open: "접수 중", extra: "추가 접수 중", closed: "접수 끝남", notyet: "다음 접수 안내 전", unverified: "공식 확인 못함" };
 const og = id => {
-  const r = data.races.find(x => x.id === id), hot = r && r.state !== "open";
-  const n = data.races.filter(x => ["open", "extra"].includes(x.state)).length;
-  return `<!doctype html><meta charset=utf-8><link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Do+Hyeon"><style>*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;background:#e3f0f8;padding:56px;font-family:"Do Hyeon",sans-serif;color:#14181d}
-.b{position:relative;height:518px;background:#fff;border-radius:22px;overflow:hidden;text-align:center;display:grid;grid-template-rows:1fr 150px;box-shadow:0 6px 0 #b9ccd9}.b:before,.b:after{content:"";position:absolute;top:28px;width:30px;height:30px;border-radius:50%;background:#e3f0f8}.b:before{left:30px}.b:after{right:30px}
-.m{display:grid;place-content:center;gap:10px}.n{font-size:${r && r.name.length > 8 ? 128 : 150}px;line-height:1}.q{font-size:42px;color:#4d5863}.f{background:${!r || !hot ? "#1656c9" : r.state === "closed" ? "#0a7a4f" : r.state === "extra" ? "#d62f1f" : "#5d6872"};color:#fff;font-size:64px;display:grid;place-content:center}</style>
-<div class=b><div class=m><div class=n>${r ? r.name : "접수 마감 추격전"}</div><div class=q>${r ? `AI 답변 ${data.total}개 중 ${r.answers}개에 나온 대회` : `AI가 답한 10km 대회 ${data.races.length}곳`}</div></div><div class=f>${r ? LABEL[r.state] : `지금 신청되는 곳은 ${n}곳`}</div></div>`;
+  const r = data.races.find(x => x.id === id), n = data.races.filter(x => ["open", "extra"].includes(x.state)).length;
+  return `<!doctype html><meta charset=utf-8><link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Do+Hyeon"><style>*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;font-family:"Do Hyeon",sans-serif;color:#fff;overflow:hidden}canvas{position:absolute;width:1200px;height:630px}
+div{position:absolute;left:56px;top:40px}.n{font-size:${r && r.name.length > 8 ? 118 : 138}px;line-height:1;letter-spacing:-.03em}.q{font-size:38px;margin-top:10px}.f{position:absolute;left:0;bottom:0;background:#ffd426;color:#10241a;font-size:60px;padding:22px 40px 22px 56px;line-height:1}</style>
+<canvas id=c></canvas><div><p class=n>${r ? r.name : "접수 마감 추격전"}</p><p class=q>${r ? `AI 답변 ${data.total}개 중 ${r.answers}개에 나온 대회` : `AI가 답한 10km 대회 ${data.races.length}곳`}</p></div><p class=f>${r ? LABEL[r.state] : `지금 신청되는 곳은 ${n}곳`}</p>
+<script type=module>import{Scene}from"/scene.js";import{setup}from"/game.js";const d=await(await fetch("/data.json")).json();await document.fonts.load('20px "Do Hyeon"',d.races.map(r=>r.name+r.short.join("")).join("")+"10km").catch(()=>{});
+const s=setup(d.races.filter(r=>${r ? `r.id==="${id}"` : "1"}),Date.now()),c=new Scene(document.getElementById("c"));for(const r of s.open)if(r.deadline){const[,m,d]=r.deadline.slice(0,10).split("-").map(Number);r.label=m+"월 "+d+"일 마감"}c.draw({time:.33,dist:3,gone:[],sign:0,bob:0,runners:s.open.map((race,i)=>({race,i:${r ? "1" : "i"},gap:${r ? "3" : "[4,6,13,16,20][i]"},passed:false}))})</script>`;
 };
 let fault = ""; // states에서 data.json을 일부러 망가뜨린다
 const web = createServer(async (q, r) => {

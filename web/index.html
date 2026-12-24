@@ -9,16 +9,16 @@
   <div class="foot">
     <p id="notice" role="status">대회 정보를 불러오는 중입니다.</p>
     <button class="alt" id="retry" hidden>다시 불러오기</button>
-    <fieldset class="pace" id="who" hidden>
-      <legend>평소 어떤 AI에게 묻나요?</legend>
-      <div class="seg three" id="ai"></div>
-    </fieldset>
     <button class="go" id="go" disabled>제자리에서 뛰어 잡기</button>
+    <fieldset id="who" hidden>
+      <legend>평소 어떤 AI에게 묻나요?</legend>
+      <div class="pick" id="ai"></div>
+    </fieldset>
     <div class="two">
       <button class="alt" id="goTap" disabled>버튼을 눌러 잡기</button>
       <button class="alt" id="stepOpen" aria-expanded="false" aria-controls="stepBox">걸음 길이 바꾸기</button>
     </div>
-    <div class="pace" id="stepBox" hidden><div class="seg" id="seg" role="group" aria-label="내 한 걸음 길이"></div></div>
+    <div id="stepBox" hidden><div class="pick" id="seg" role="group" aria-label="내 한 걸음 길이"></div></div>
     <p><span id="need">10km를 1시간 30분에 뛰려면 1분에 159걸음</span><br>휴대폰을 꼭 쥐고 뛰세요. 움직임은 저장하지 않고, 잡은 대회는 이 기기에만 저장합니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a></p>
   </div>
 </main>
@@ -39,7 +39,8 @@
 <main id="end" hidden>
   <header><h1 id="title" tabindex="-1"></h1><p id="sum"></p><p id="mypace"></p></header>
   <p id="aiNote"></p>
-  <ul id="got" class="bibs"></ul>
+  <ul id="got" class="sheet"></ul>
+  <div class="acts"><button class="go" id="again">다시 뛰기</button><button class="alt line" id="share">결과 보내기</button></div>
   <section id="missBox"><h2>아직 접수 중이지만 놓친 대회</h2><ul id="miss" class="rows"></ul></section>
   {{feed}}
   <section>
@@ -53,7 +54,7 @@
     <ul id="gone"></ul>
   </section>
   <p class="src" id="src"></p>
-  <div class="acts"><button class="go" id="again">다시 뛰기</button><button class="alt line" id="share">결과 보내기</button><a href="./#board" id="toBoard">대회 {{races}}곳 모두 보기</a></div>
+  <div class="acts"><a href="./#board" id="toBoard">대회 {{races}}곳 모두 보기</a></div>
 </main>
 
 <article id="board" class="doc">

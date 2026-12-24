@@ -54,7 +54,9 @@ AI에게 초보용 10km 마라톤을 물으면 이미 접수가 끝난 대회 �
 |---|---|---|---|---|
 | ![](screenshots/first-390.png) | ![](screenshots/chase-390.png) | ![](screenshots/result-top-390.png) | ![](screenshots/first-320.png) | ![](screenshots/error-390.png) |
 
-320, 360, 390, 430, 1280px에서 가로 넘침이 없는 것을 `tools/shoot.mjs pages`로 확인했다. 배번과 도로 표지판, 마라톤 코스의 파란 선을 화면의 뼈대로 썼다. 첫 화면의 장면은 글과 버튼 사이 빈자리에 맞춰 다시 그려져 주자가 가려지지 않는다.
+320, 360, 390, 430, 1280px에서 가로 넘침이 없는 것을 `tools/shoot.mjs pages`로 확인했다. 첫 화면의 장면은 글과 버튼 사이 빈자리에 맞춰 다시 그려져 주자가 가려지지 않는다.
+
+색은 도로표지판의 초록, 아스팔트의 먹색, 노란 글씨에서 가져왔다. 하늘도 표지판과 같은 초록 한 면이고, 길가의 띠가 뒤로 흘러 속도를 보인다. 주자는 한 사람을 밝음·중간·어두움 세 색으로만 그렸다. 오틀 아이허가 이끈 [1972년 뮌헨 올림픽 달리기 포스터](https://www.sfmoma.org/artwork/2009.5/)의 단색 바탕과 속도 띠를 참고했고, 그림은 모두 `web/scene.js`의 코드로 새로 그렸다. 결과는 카드 대신 가로줄로 나눈 기록표다. 노란 배번은 마감이 14일 안쪽이거나 추가 접수 중이라는 뜻이다.
 
 ## 주소마다 다른 제목과 설명
 
@@ -98,5 +100,5 @@ GENRANK_API_KEY=... python3 tools/update.py  # 새 측정 주 받기(키 필요)
 ## 만든 방법
 
 - 소재와 방향(마라톤, 흔들림, 완주 페이스, 뛰어야만 잡히는 규칙)은 만든 사람이 정했다.
-- 조사, 코드, 그림, 문구, 시험은 Claude Code(Claude Opus 5.6)로 만들었다. 공모전 공고 정리에는 Codex를 썼다.
+- 조사, 코드, 그림, 문구, 시험은 Claude Code(Claude Opus 5.6)로 만들었다. 공모전 공고 정리에는 Codex를 썼다. 화면 디자인은 Gemini와 GPT(Codex)에게 캡처를 보여 주고 의견을 받아 고쳤다.
 - 글꼴은 Google Fonts의 [Do Hyeon](https://fonts.google.com/specimen/Do+Hyeon)(SIL Open Font License)이다. 그림은 모두 코드로 그렸다.

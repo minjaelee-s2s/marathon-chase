@@ -33,3 +33,6 @@ test("사이트맵이 모든 페이지를 담는다", () => {
 test("저장소 어디에도 API 키가 없다", () => {
   for (const f of walk(root)) assert.ok(!/grk_[A-Za-z0-9]{20,}/.test(readFileSync(f, "latin1")), f);
 });
+test("화면 코드에 그라데이션과 흐림 효과가 없다", () => {
+  for (const f of ["style.css", "scene.js", "app.js"]) assert.ok(!/gradient|backdrop-filter|blur\(/i.test(readFileSync(join(root, "web", f), "utf8")), f);
+});
