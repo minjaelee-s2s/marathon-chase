@@ -17,7 +17,7 @@ jobs:
       - name: 갱신하고 검사한 뒤에만 올린다
         run: |
           if [ -z "$GENRANK_API_KEY" ]; then echo "GENRANK_API_KEY가 없어 건너뜁니다."; exit 0; fi
-          python3 tools/update.py
+          python3 api/genrank.py
           git diff --quiet -- data && [ -z "$(git ls-files -o --exclude-standard data)" ] && exit 0
           python3 tools/build.py
           CHROME=google-chrome node tools/shoot.mjs og

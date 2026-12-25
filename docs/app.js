@@ -55,10 +55,7 @@ function intro() {
   const g = group(), a = el("a", g && !g.late ? `답변 ${g.total}개` : `답변 ${g ? g.total : data.total}개 중 ${g ? g.late : data.late}개`); a.href = "q/first-10k/";
   const n = s.open.length;
   const go = !n ? "지금 접수 중인 대회는 없습니다." : s.borrowed ? `이 AI가 댄 대회 중 지금 신청되는 곳은 없어, 다른 AI가 댄 ${n}곳을 뛰어서 잡습니다.` : `지금 신청되는 ${n}곳을 뛰어서 잡으세요.`;
-  if (!g && data.cites) {
-    a.textContent = `${data.cites.home}개`; a.href = "sources/";
-    $("lead").replaceChildren(`AI가 인용한 페이지 ${data.cites.n}개 중 대회 홈페이지는 `, a, `뿐입니다. 답변 ${data.total}개 중 ${data.late}개에는 접수일이 지난 대회가 나왔습니다. ${go}`);
-  } else if (g && data.plan && g.plan > g.late) {
+  if (g && data.plan && g.plan > g.late) {
     const p = data.plan; a.textContent = `답변 ${g.total}개 중 ${g.plan}개`; a.href = "when/";
     $("lead").replaceChildren(`첫 10km 대회를 ${g.label}에 물었더니 `, a, `가 접수는 대회 ${p.min}~${p.max}개월 전에 열린다고 했습니다. 그때 가면 확인한 ${p.all} 정규 접수가 끝났습니다. ${go}`);
   } else $("lead").replaceChildren(`첫 10km 대회를 ${g ? g.label : "AI"}에 물었더니 `, a, g && !g.late ? "에는 접수일이 지난 대회가 없었습니다. " : "에 접수일이 지난 대회가 나왔습니다. ", go);

@@ -36,7 +36,7 @@ test("저장소 어디에도 API 키가 없다", () => {
   for (const f of walk(root)) assert.ok(!/grk_[A-Za-z0-9]{20,}/.test(readFileSync(f, "latin1")), f);
 });
 test("화면 코드에 그라데이션과 흐림 효과가 없다", () => {
-  for (const f of ["style.css", "scene.js", "app.js"]) assert.ok(!/gradient|backdrop-filter|blur\(/i.test(readFileSync(join(root, "web", f), "utf8")), f);
+  for (const f of ["style.css", "scene.js", "app.js"]) assert.ok(!/gradient|backdrop-filter|blur\(/i.test(readFileSync(join(docs, f), "utf8")), f);
 });
 test("AI 답변에서 접수 시기와 마감일을 뽑는 규칙", () => {
   assert.equal(execFileSync("python3", [join(root, "test/extract_check.py")], { encoding: "utf8" }).trim(), "ok");
@@ -53,7 +53,7 @@ test("첫 화면의 늦은 대회 수가 자료로 다시 계산한 값과 같�
 test("접수 시기를 말한 답이 없거나 다른 시기가 가장 많아져도 화면이 만들어진다", () => {
   const dir = mkdtempSync(join(tmpdir(), "chase-")), f = join(dir, "data/answers.json");
   try {
-    for (const d of ["data", "tools", "web"]) cpSync(join(root, d), join(dir, d), { recursive: true }); cpSync(join(root, "README.md"), join(dir, "README.md"));
+    for (const d of ["data", "tools", "web", "docs"]) cpSync(join(root, d), join(dir, d), { recursive: true }); cpSync(join(root, "README.md"), join(dir, "README.md"));
     const make = change => { const a = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")); for (const q of a.questions) for (const w of Object.values(q.weeks)) w.timing = change(w.timing); writeFileSync(f, JSON.stringify(a)); execFileSync("python3", [join(dir, "tools/build.py")]); return readFileSync(join(dir, "docs/index.html"), "utf8"); };
     const none = make(() => []); assert.ok(!/when\/|0개월|\{\{/.test(none));
     make(ts => ts.map(t => ({ ...t, min: 9, max: 10 }))); const when = readFileSync(join(dir, "docs/when/index.html"), "utf8");
@@ -64,6 +64,11 @@ test("오탈자: 받침 있는 날짜 뒤에 였습니다를 붙이지 않는다
 test("인용한 페이지 수가 화면·설명서·자료에서 같다", () => {
   const { questions } = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")), all = questions.flatMap(q => Object.values(q.weeks).flatMap(w => { assert.equal(w.cites.length, w.models.length); return w.cites; }));
   const [n, home] = ["n", "home"].map(k => all.reduce((s, c) => s + c[k], 0));
-  for (const f of ["docs/index.html", "docs/sources/index.html"]) { const t = readFileSync(join(root, f), "utf8"); assert.ok(t.replace(/<[^>]+>/g, "").includes(`${n}쪽 중 대회 홈페이지는 ${home}쪽`)); assert.equal(t.match(/<div aria-hidden="true">(<i.*?)<\/div>/)[1].match(/<i /g).length, n); }
+  for (const f of ["docs/index.html", "docs/sources/index.html"]) { const t = readFileSync(join(root, f), "utf8"); assert.ok(t.replace(/<[^>]+>/g, "").includes(`${n}쪽 중 대회 홈페이지는 ${home}쪽`)); assert.equal([...t.matchAll(/<path class="[a-z]+" d="([^"]+)"/g)].flatMap(([, d]) => [...d.matchAll(/h(\d+)v(\d+)h-/g)]).reduce((s, [, w, h]) => s + w * h, 0), n); }
   assert.ok(readFileSync(join(root, "README.md"), "utf8").includes(`인용 ${n}개 중 대회 공식 홈페이지는 ${home}개`));
+});
+test("API 호출 코드와 경로가 설명서 앞부분에서 바로 보인다", () => {
+  const readme = readFileSync(join(root, "README.md"), "utf8"), api = readFileSync(join(root, "api/genrank.py"), "utf8");
+  for (const x of ["https://www.genrank.com/api/v2", "/runs", "/questions/{slug}/results"]) { assert.ok(readme.slice(0, 2500).includes(x), x); assert.ok(api.includes(x), x); }
+  assert.ok(readme.slice(0, 3500).includes("python3 api/genrank.py")); assert.ok(readme.length < 9000, `README ${readme.length}자`);
 });

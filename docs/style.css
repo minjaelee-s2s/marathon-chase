@@ -115,6 +115,6 @@ tr.late td,tr.late th { color:var(--hot); font-weight:700; }
 .goline { font-size:14px; margin-top:8px; }
 th a,td a { display:inline-flex; min-width:44px; min-height:44px; align-items:center; margin-block:-10px; } th:has(a) { white-space:normal; }
 /* 인용한 페이지: 점 하나가 한 쪽 */
-.dots { background:var(--field); color:#fff; margin-inline:0 !important; padding:20px var(--side) 22px; } .dots div { display:flex; flex-wrap:wrap; gap:4px; } .dots i { width:9px; height:9px; background:#2f9468; } .dots i.blog { background:var(--lime); } .dots i.home { background:var(--go); }
+.dots { background:var(--field); color:#fff; margin-inline:0 !important; padding:20px var(--side) 22px; } .dots svg { display:block; width:100%; max-width:520px; } .dots .etc { fill:#2f9468; } .dots .blog { fill:var(--lime); } .dots .home { fill:var(--go); } .dots .gap { fill:none; stroke:var(--field); stroke-width:.3; }
 .key { display:grid; gap:2px; margin-bottom:14px; font-size:16px; font-weight:700; } .key span::before { content:""; display:inline-block; width:12px; height:12px; margin-right:8px; background:#2f9468; } .key .blog::before { background:var(--lime); } .key .home { font-family:var(--display); font-weight:400; font-size:28px; color:var(--go); } .key .home::before { width:20px; height:20px; background:var(--go); }
 #card { width:100%; height:auto; max-width:520px; justify-self:center; }

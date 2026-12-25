@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { StepDetector, cadence, setup, tick } from "../web/game.js";
+import { StepDetector, cadence, setup, tick } from "../docs/game.js";
 
 // 60Hz 신호: 중력 + 걸음 충격 + 두 배 주파수 흔들림 + 잡음
 function count(spm, amp, sec = 30, hz = 60) {
@@ -40,7 +40,7 @@ test("마감일이 지나면 스스로 떠난 대회가 된다", () => {
 test("서 있으면 아무것도 못 잡는다", () => { const s = setup(races, now); for (let i = 0; i < 600; i++) tick(s, 0, 0.1); assert.ok(s.open.every(r => !r.caught)); });
 
 test("완주 페이스보다 느리면 한 곳도 못 잡고, 넘으면 잡는다", async () => {
-  const { speedOf, needSpm, finishMin } = await import("../web/game.js");
+  const { speedOf, needSpm, finishMin } = await import("../docs/game.js");
   const d = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../docs/data.json", import.meta.url), "utf8"));
   const now = Date.parse("2026-12-24T12:00:00+09:00");
   assert.deepEqual([65, 70, 75, 80].map(needSpm), [171, 159, 149, 139]);

@@ -1,4 +1,4 @@
-"""data/*.json과 web/을 읽어 docs/에 정적 사이트를 만든다. 사용: python3 tools/build.py"""
+"""GenRank API 응답을 정리한 data/answers.json과 공식 접수일 data/races.json으로 docs/의 페이지를 만든다. 사용: python3 tools/build.py"""
 import calendar
 import json
 import re
@@ -194,9 +194,7 @@ def page(path, title, desc, body, og, depth=0, extra=""):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;display=swap">
 <link rel="stylesheet" href="{up}style.css">
-<style>
-{PHONE}
-</style>
+{f"<style>{chr(10)}{PHONE}{chr(10)}</style>" if path == "" else f'<link rel="stylesheet" href="{up}phone.css">'}
 {extra}</head>
 <body>
 {body}
@@ -229,19 +227,29 @@ def group(title, states):
 
 
 open_n = sum(r["state"] in ("open", "extra") for r in races)
-leadline = (f'AI가 인용한 페이지 {pages_n}개 중 대회 홈페이지는 <a href="sources/">{home_n}개</a>뿐입니다. 답변 {total}개 중 {len(late_answers)}개에는 접수일이 지난 대회가 나왔습니다.' if pages_n
-            else f'첫 10km 대회를 AI에 물었더니 <a href="q/first-10k/">답변 {total}개 중 {len(late_answers)}개</a>에 접수일이 지난 대회가 나왔습니다.')
+leadline = f'첫 10km 대회를 AI에 물었더니 <a href="q/first-10k/">답변 {total}개 중 {len(late_answers)}개</a>에 접수일이 지난 대회가 나왔습니다.'
 
 
 def dots():
     """점 하나가 인용한 페이지 하나. 대회 홈페이지, 블로그·카페, 그 밖의 순서로 놓는다."""
-    one = lambda cls, n: f'<i class="{cls}"></i>' * n
+    cols, at, shapes = 33, 0, ""
+    for cls, n in (("home", home_n), ("blog", blog_n), ("etc", pages_n - home_n - blog_n)):
+        d, end = "", at + n
+        while at < end:  # 줄 가운데서 시작하거나 끝나는 부분과 꽉 찬 줄들을 네모로 나눈다
+            x, y = at % cols, at // cols
+            w = min(cols - x, end - at)
+            rows = (end - at) // cols if x == 0 and end - at >= cols else 1
+            d += f"M{x} {y}h{w}v{rows}h-{w}z"
+            at += w * rows
+        shapes += f'<path class="{cls}" d="{d}"/>'
+    rows = -(-pages_n // cols)
+    grid = "".join(f"M{x} 0v{rows}" for x in range(cols + 1)) + "".join(f"M0 {y}h{cols}" for y in range(rows + 1))
     return (f'<div class="dots"><p class="key"><span class="home">대회 홈페이지 {home_n}개</span><span class="blog">블로그·카페 {blog_n}개</span><span>그 밖의 사이트 {pages_n - home_n - blog_n}개</span></p>'
-            f'<div aria-hidden="true">{one("home", home_n)}{one("blog", blog_n)}{one("", pages_n - home_n - blog_n)}</div></div>')
+            f'<svg viewBox="0 0 {cols} {rows}" aria-hidden="true">{shapes}<path class="gap" d="{grid}"/></svg></div>')
 
 
 home = (ROOT / "web/index.html").read_text(encoding="utf-8")
-home = (home.replace("{{feed}}", FEED).replace("{{races}}", str(len(races))).replace("{{open}}", str(open_n)).replace("{{total}}", str(total)).replace("{{lead}}", leadline)
+home = (home.replace("{{feed}}", FEED).replace("{{races}}", str(len(races))).replace("{{open}}", str(open_n)).replace("{{total}}", str(total)).replace("{{lead}}", leadline).replace("{{week}}", day(W[-1]))
         .replace("{{board}}", (f"""<h1 class="big">AI가 인용한 {pages_n}쪽 중 대회 홈페이지는 {home_n}쪽</h1>
 <p class="lede">접수일은 대회 홈페이지에 적혀 있습니다. 그런데 AI가 대회 이름을 댄 <b>{named}번</b> 중 그 대회 홈페이지를 인용한 것은 <b>{looked}번</b>입니다.</p>
 {dots()}
@@ -260,13 +268,13 @@ home = (home.replace("{{feed}}", FEED).replace("{{races}}", str(len(races))).rep
 {SOURCE}
 <p class="src"><a href="c/sports-events/">스포츠 이벤트 카테고리의 접수 상태</a></p>"""))
 
+KEEP = {"og", "style.css", "app.js", "game.js", "scene.js", "status.js", "icon.svg"}  # 직접 쓴 파일. 나머지는 이 코드가 만든다
 if DOCS.exists():
     for x in DOCS.iterdir():
-        if x.name != "og":
+        if x.name not in KEEP:
             shutil.rmtree(x) if x.is_dir() else x.unlink()
 DOCS.mkdir(exist_ok=True)
-for f in ("style.css", "app.js", "game.js", "scene.js", "status.js", "icon.svg"):
-    shutil.copy(ROOT / "web" / f, DOCS / f)
+shutil.copy(ROOT / "web/phone.css", DOCS / "phone.css")
 (DOCS / ".nojekyll").touch()
 found = {QID[q["slug"]]: [r["id"] for r in races if any(w["found"][r["id"]] for w in q["weeks"].values())] for q in questions}
 keys = ("id", "name", "short", "date", "state", "deadline", "closed", "note", "official", "quote", "answers", "late", "by", "lateBy", "genrank", "said", "over")
@@ -404,7 +412,7 @@ if told:
 </main>""", "when", 1)
 
 if pages_n:
-    rows = "".join(f'<tr><th scope="row"><a href="../race/{r["id"]}/">{h(r["name"])}</a></th><td>{r["named"]}번</td><td>{r["looked"]}번</td></tr>' for r in sorted(races, key=lambda r: -r["named"]) if r["official"])
+    rows = "".join(f'<tr><th scope="row"><a href="../race/{r["id"]}/">{h(r["name"])}</a></th><td><a href="{r["genrank"]}">{r["named"]}번</a></td><td>{r["looked"]}번</td></tr>' for r in sorted(races, key=lambda r: -r["named"]) if r["official"])
     write("sources/", f"AI는 무엇을 보고 마라톤을 추천하나: 인용한 페이지 {pages_n}개",
           f"AI 답변 {everything}개가 인용한 페이지 {pages_n}개 중 대회 공식 홈페이지는 {home_n}개, 블로그와 카페는 {blog_n}개였습니다. 대회 {official_n}곳마다 홈페이지를 인용한 횟수를 봅니다.",
           f"""<main class="doc">{TOP.format(up="../", title=f"AI가 인용한 {pages_n}쪽 중 대회 홈페이지는 {home_n}쪽")}
@@ -412,7 +420,7 @@ if pages_n:
 {dots()}
 <p class="src">점 하나가 인용한 페이지 하나입니다. 출처: GenRank.com 질문 {" · ".join(f'<a href="{GR}/q/{q["slug"]}">{h(q["question"])}</a>' for q in questions)}. 측정 주는 {SPAN}입니다.</p>
 <section><h2>이름을 댄 횟수와 홈페이지를 인용한 횟수</h2><div class="wide"><table><thead><tr><th scope="col">대회</th><th scope="col">이름을 댐</th><th scope="col">홈페이지 인용</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p>모두 더하면 {named}번 중 {looked}번입니다. 한 답변이 대회 여러 곳을 대면 대회마다 한 번씩 셌습니다.</p></section>
+<p>측정 주는 {SPAN}입니다. 이름을 댄 횟수를 누르면 GenRank.com의 그 대회 페이지가 열립니다. 모두 더하면 {named}번 중 {looked}번입니다. 한 답변이 대회 여러 곳을 대면 대회마다 한 번씩 셌습니다.</p></section>
 <section><h2>어떻게 셌나</h2><p>GenRank API가 답변마다 적어 둔 인용 주소(citations)를 코드로 나눴습니다. 대회 홈페이지는 이 서비스가 공식 주소를 확인한 {official_n}곳입니다. 다른 대회의 홈페이지는 그 밖의 사이트에 들어 있습니다. 네이버 블로그와 카페, 티스토리 같은 곳은 블로그·카페로 셌습니다. AI가 읽고도 인용으로 남기지 않은 페이지는 알 수 없고, 인용이 하나도 없는 답변도 {sum(not c["n"] for c in cites)}개 있습니다.</p></section>
 <section><h2>그래서 무엇을 하면 되나</h2><p>AI가 추천한 대회는 신청하기 전에 홈페이지를 직접 여세요. 여기서 잡은 대회는 모두 공식 신청 페이지로 이어집니다.</p>
 <a class="go link" href="../">지금 신청되는 {open_n}곳 뛰어서 잡기</a></section>
@@ -435,7 +443,7 @@ write("c/sports-events/", f"스포츠 이벤트: 10km 마라톤 {len(races)}곳�
 for q in questions:
     n = sum(len(w["models"]) for w in q["weeks"].values())
     count = {r["id"]: sum(len(w["found"][r["id"]]) for w in q["weeks"].values()) for r in races}
-    rows = "".join(f'<li><div class="t"><a class="nm" href="../../race/{r["id"]}/">{h(r["name"])}</a>{state(r)}</div><p>답변 {n}개 중 {count[r["id"]]}개에 나왔습니다. <a href="{r["genrank"]}">GenRank 원문</a></p></li>'
+    rows = "".join(f'<li><div class="t"><a class="nm" href="../../race/{r["id"]}/">{h(r["name"])}</a>{state(r)}</div><p>답변 {n}개 중 {count[r["id"]]}개에 나왔습니다. <a href="{r["genrank"]}">GenRank 원문</a> <small>{day(W[0])}~{day(W[-1])} 주</small></p></li>'
                    for r in sorted(races, key=lambda r: -count[r["id"]]) if count[r["id"]])
     mine = [t for t in told if t["q"] == q["slug"]]
     best = max(races, key=lambda r: count[r["id"]])
@@ -453,26 +461,19 @@ for q in questions:
 
 # 첫 화면의 HTML에 모든 주소의 제목·설명·공유 그림을 구조화 데이터로 넣는다
 items = [{"@type": "ListItem", "position": i, "item": {"@type": "WebPage", "@id": f"{SITE}/{x['path']}", "name": x["title"], "description": x["desc"], "image": f"{SITE}/og/{x['og']}.png"}} for i, x in enumerate(listed, 1)]
-ld = json.dumps({"@context": "https://schema.org", "@type": "ItemList", "name": "접수 마감 추격전의 모든 페이지", "itemListElement": items}, ensure_ascii=False, indent=1).replace("<", "\\u003c")
+ld = json.dumps({"@context": "https://schema.org", "@type": "ItemList", "name": "접수 마감 추격전의 모든 페이지", "itemListElement": items}, ensure_ascii=False).replace("<", "\\u003c")
 f = DOCS / "index.html"
 f.write_text(f.read_text(encoding="utf-8").replace("{{list}}", f'<script type="application/ld+json">\n{ld}\n</script>\n'), encoding="utf-8")
-PIPE = "\\|"  # 표 안에서 세로줄을 글자로 보이게 한다
-table = "| 주소 | title | description | og:image |\n|---|---|---|---|\n" + "".join(f"| `/{x['path']}` | {x['title'].replace('|', PIPE)} | {x['desc']} | `/og/{x['og']}.png` |\n" for x in listed)
-readme = (ROOT / "README.md").read_text(encoding="utf-8")
-(ROOT / "README.md").write_text(re.sub(r"(<!-- 페이지 표 시작 -->\n).*?(<!-- 페이지 표 끝 -->)", lambda m: m[1] + table + m[2], readme, flags=re.S), encoding="utf-8")
 if told:
-    line = lambda r: (f'| {r["name"]}({r["reg"]["race"]}) | {"" if r["reg"]["open"] == r["reg"]["end"] else (day(r["reg"]["open"]) if r["reg"]["open"] else "시작일 확인 못함") + " ~ "}{day(r["reg"]["end"])}'
-                      f'{"(" + r["reg"]["note"] + ")" if r["reg"].get("note") else ""} | {day(r["go"].isoformat())} | {"마감 " + str(r["over"]) + "일 뒤" if r["over"] > 0 else "마감 " + str(-r["over"]) + "일 전"} |\n')
-    facts = (f"접수 시기를 개월 수로 말한 AI 답변 {len(told)}개 중 {top}개는 “대회 {lo}~{hi}개월 전”에 열린다고 했다. {split()[:-1].replace('입니다', '이다')}. 대회 {hi}개월 전에 가면 공식 마감일을 확인한 {ALL} 정규 접수가 끝나 있다.\n\n"
-             f"| 대회 | 공식 정규 접수 | 대회 {hi}개월 전 | 그날은 |\n|---|---|---|---|\n" + "".join(map(line, known)))
+    facts = f"접수 시기를 개월 수로 말한 AI 답변 {len(told)}개 중 {top}개는 “대회 {lo}~{hi}개월 전”에 열린다고 했다. {split()[:-1].replace('입니다', '이다')}. 대회 {hi}개월 전에 가면 공식 마감일을 확인한 {ALL} 정규 접수가 끝나 있다([날짜 비교]({SITE}/when/)).\n"
     facts = (f"AI 답변 {everything}개에 달린 인용 {pages_n}개 중 대회 공식 홈페이지는 {home_n}개({home_n / pages_n:.0%})다. 블로그와 카페는 {blog_n}개({blog_n / pages_n:.0%})다. AI가 대회 이름을 댄 {named}번 중 그 대회 홈페이지를 인용한 것은 {looked}번이다.\n\n"
-             "| 대회 | 이름을 댄 횟수 | 홈페이지를 인용한 횟수 |\n|---|---|---|\n" + "".join(f"| {r['name']} | {r['named']} | {r['looked']} |\n" for r in sorted(races, key=lambda r: -r["named"]) if r["official"]) + "\n### 접수 시기\n\n") + facts
+             "| 대회 | 이름을 댄 횟수 | 홈페이지를 인용한 횟수 |\n|---|---|---|\n" + "".join(f"| {r['name']} | {r['named']} | {r['looked']} |\n" for r in sorted(races, key=lambda r: -r["named"]) if r["official"]) + "\n") + facts
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     (ROOT / "README.md").write_text(re.sub(r"(<!-- 사실 표 시작 -->\n).*?(<!-- 사실 표 끝 -->)", lambda m: m[1] + facts + m[2], text, flags=re.S), encoding="utf-8")
 
 (DOCS / "404.html").write_text(page("404.html", "없는 주소입니다 | 접수 마감 추격전", "주소가 바뀌었거나 없는 페이지입니다. 처음 화면에서 대회를 다시 고르세요.",
     f'<main class="doc"><header class="top"><h1 class="big">없는 주소입니다</h1></header><p class="lede">주소가 바뀌었거나 없는 페이지입니다.</p><p><a class="go link" href="{SITE}/">처음으로 가기</a></p></main>', "home")
-    .replace('href="style.css"', f'href="{SITE}/style.css"').replace('href="icon.svg"', f'href="{SITE}/icon.svg"'), encoding="utf-8")
+    .replace('href="style.css"', f'href="{SITE}/style.css"').replace('href="phone.css"', f'href="{SITE}/phone.css"').replace('href="icon.svg"', f'href="{SITE}/icon.svg"'), encoding="utf-8")
 (DOCS / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
 (DOCS / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     "".join(f"<url><loc>{SITE}/{p}</loc><lastmod>{info['checked']}</lastmod></url>\n" for p in paths) + "</urlset>\n")

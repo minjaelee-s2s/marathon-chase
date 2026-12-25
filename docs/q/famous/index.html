@@ -21,26 +21,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;display=swap">
 <link rel="stylesheet" href="../../style.css">
-<style>
-/* 폭과 높이에 따라 바뀌는 배치. 기본은 390px 휴대폰이고, 첫 HTML에 넣어 화면이 한 번에 자리를 잡게 한다. */
-@media (max-width:359px) { .ev summary { gap:6px; font-size:15px; } .sheet li { grid-template-columns:78px minmax(0,1fr); } .sheet .day b { font-size:37px; } }
-@media (max-height:700px) {
-  .head { padding-top:14px; } .head h1 { font-size:40px; } .head h1 br { display:none; } .head > p { font-size:16px; margin-top:6px; }
-  .foot { padding-bottom:8px; } .foot .go { min-height:56px; font-size:25px; } #who { margin-top:6px; } #who legend { font-size:14px; } .pick { column-gap:17px; } .pick span { font-size:20px; } .foot > p { font-size:12px; line-height:1.4; } .foot .alt { min-height:44px; }
-  .back #lead,#saved a:nth-of-type(n+2) { display:none; } .hud b { font-size:50px; }
-}
-/* 넓은 화면: 오른쪽 먹색 면에 조작을 모으고 길은 왼쪽 면에 그린다 */
-@media (min-width:900px) {
-  body:not(.play) #c { width:calc(100% - 400px); }
-  #intro { flex-direction:row; } .head { width:calc(100% - 400px); padding:40px 44px; } .head h1 { font-size:104px; } .head h1 br { display:none; } .back .head h1 { font-size:76px; } .head > p { font-size:23px; max-width:30em; } #saved { max-width:420px; }
-  .foot { width:400px; padding:40px 32px; align-content:center; } .foot .go { margin-inline:-32px; min-height:96px; font-size:36px; } #who { margin-top:24px; } .pick span { font-size:27px; }
-}
-</style>
+<link rel="stylesheet" href="../../phone.css">
 </head>
 <body>
 <main class="doc"><header class="top"><p class="crumb"><a href="../../">접수 마감 추격전</a></p><h1 class="big">“국내 마라톤 대회 중에 유명한 거 뭐 있어?”</h1></header>
 <p class="lede">이 질문에 나온 AI 답변 66개에서 확인한 대회 5곳의 이름을 찾았습니다.</p>
-<ul class="rows"><li><div class="t"><a class="nm" href="../../race/seoul/">서울마라톤 10km</a><span class="state closed">접수일 지남</span></div><p>답변 66개 중 64개에 나왔습니다. <a href="https://www.genrank.com/ko-kr/e/%EC%84%9C%EC%9A%B8%EB%A7%88%EB%9D%BC%ED%86%A4">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="../../race/chuncheon/">춘천마라톤</a><span class="state notyet">다음 접수 안내 전</span></div><p>답변 66개 중 63개에 나왔습니다. <a href="https://www.genrank.com/ko-kr/e/%EC%B6%98%EC%B2%9C%EB%A7%88%EB%9D%BC%ED%86%A4">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="../../race/jtbc/">JTBC 서울마라톤</a><span class="state notyet">다음 접수 안내 전</span></div><p>답변 66개 중 60개에 나왔습니다. <a href="https://www.genrank.com/ko-kr/e/jtbc-%EC%84%9C%EC%9A%B8%EB%A7%88%EB%9D%BC%ED%86%A4-%EB%A7%88%EB%9D%BC%ED%86%A4-%EB%8C%80%ED%9A%8C">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="../../race/daegu/">대구마라톤 10km</a><span class="state closed">접수일 지남</span></div><p>답변 66개 중 59개에 나왔습니다. <a href="https://www.genrank.com/ko-kr/e/%EB%8C%80%EA%B5%AC%EB%A7%88%EB%9D%BC%ED%86%A4">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="../../race/gyeongju/">경주벚꽃마라톤</a><span class="state notyet">다음 접수 안내 전</span></div><p>답변 66개 중 15개에 나왔습니다. <a href="https://www.genrank.com/ko-kr/e/%EA%B2%BD%EC%A3%BC-%EB%B2%9A%EA%BD%83%EB%A7%88%EB%9D%BC%ED%86%A4">GenRank 원문</a></p></li></ul>
+<ul class="rows"><li><div class="t"><a class="nm" href="../../race/seoul/">서울마라톤 10km</a><span class="state closed">접수일 지남</span></div><p>답변 66개 중 64개에 나왔습니다. <a href="https://www.genrank.com/ko-kr/e/%EC%84%9C%EC%9A%B8%EB%A7%88%EB%9D%BC%ED%86%A4">GenRank 원문</a> <small>10월 25일~12월 20일 주</small></p></li><li><div class="t"><a class="nm" href="../../race/chuncheon/">춘천마라톤</a><span class="state notyet">다음 접수 안내 전</span></div><p>답변 66개 중 63개에 나왔습니다. <a href="https://www.genrank.com/ko-kr/e/%EC%B6%98%EC%B2%9C%EB%A7%88%EB%9D%BC%ED%86%A4">GenRank 원문</a> <small>10월 25일~12월 20일 주</small></p></li><li><div class="t"><a class="nm" href="../../race/jtbc/">JTBC 서울마라톤</a><span class="state notyet">다음 접수 안내 전</span></div><p>답변 66개 중 60개에 나왔습니다. <a href="https://www.genrank.com/ko-kr/e/jtbc-%EC%84%9C%EC%9A%B8%EB%A7%88%EB%9D%BC%ED%86%A4-%EB%A7%88%EB%9D%BC%ED%86%A4-%EB%8C%80%ED%9A%8C">GenRank 원문</a> <small>10월 25일~12월 20일 주</small></p></li><li><div class="t"><a class="nm" href="../../race/daegu/">대구마라톤 10km</a><span class="state closed">접수일 지남</span></div><p>답변 66개 중 59개에 나왔습니다. <a href="https://www.genrank.com/ko-kr/e/%EB%8C%80%EA%B5%AC%EB%A7%88%EB%9D%BC%ED%86%A4">GenRank 원문</a> <small>10월 25일~12월 20일 주</small></p></li><li><div class="t"><a class="nm" href="../../race/gyeongju/">경주벚꽃마라톤</a><span class="state notyet">다음 접수 안내 전</span></div><p>답변 66개 중 15개에 나왔습니다. <a href="https://www.genrank.com/ko-kr/e/%EA%B2%BD%EC%A3%BC-%EB%B2%9A%EA%BD%83%EB%A7%88%EB%9D%BC%ED%86%A4">GenRank 원문</a> <small>10월 25일~12월 20일 주</small></p></li></ul>
 
 
 <section><h2>접수가 언제 열린다고 했나</h2><ul class="rows"><li><p>“보통 대회 개최 3~6개월 전에 접수를 시작하며”</p><p class="src"><a href="https://www.genrank.com/ko-kr/q/sports-best-general-5">Google AI Overviews, 12월 20일 주 답변</a></p></li><li><p>“보통 대회일 기준 4~6개월 전에 접수가 시작되며”</p><p class="src"><a href="https://www.genrank.com/ko-kr/q/sports-best-general-5">Google AI Overviews, 12월 13일 주 답변</a></p></li><li><p>“개최일보다 4~8개월 일찍 접수를 시작하므로”</p><p class="src"><a href="https://www.genrank.com/ko-kr/q/sports-best-general-5">Google AI Overviews, 12월 6일 주 답변</a></p></li><li><p>“보통 대회 개최 2~4개월 전에 진행되는 신청”</p><p class="src"><a href="https://www.genrank.com/ko-kr/q/sports-best-general-5">Gemini 3.6 Flash, 10월 25일 주 답변</a></p></li><li><p>“보통 대회 개최 3~6개월 전에 접수를 시작하므로”</p><p class="src"><a href="https://www.genrank.com/ko-kr/q/sports-best-general-5">Google AI Overviews, 10월 25일 주 답변</a></p></li></ul><p><a href="../../when/">공식 날짜와 맞대어 보기</a></p></section>

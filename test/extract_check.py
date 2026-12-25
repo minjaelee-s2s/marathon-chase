@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "api"))
 from extract import deadline, sources, timing  # noqa: E402
 
 months = lambda s: (t["min"], t["max"]) if (t := timing(s)) else None

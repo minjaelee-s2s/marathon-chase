@@ -1,7 +1,9 @@
-"""새 측정 주가 확정되면 GenRank API에서 답변을 받아 data/answers.json을 갱신한다.
+"""GenRank.com API를 부르는 곳. 화면의 AI 답변 자료(data/answers.json)는 모두 여기서 받은 응답으로 만든다.
 
-사용: GENRANK_API_KEY=... python3 tools/update.py
-쓰는 경로: /runs (확정된 주), /questions/{slug}/results (주별 답변)
+사용: GENRANK_API_KEY=... python3 api/genrank.py
+GET https://www.genrank.com/api/v2/runs                       확정된 측정 주
+GET https://www.genrank.com/api/v2/questions/{slug}/results   그 주의 AI 답변(entities, citations, response_text)
+새 측정 주가 확정됐을 때만 받고, 받은 주는 저장해 두고 다시 부르지 않는다. 매주 월요일 .github/workflows/update.yml이 실행한다.
 답변 원문은 저장하지 않는다. 확인한 대회가 어느 AI 답변에 나왔는지, 그 답변이 말한 접수 시기와 마감일, 인용한 페이지 수만 남긴다.
 """
 import json
@@ -29,6 +31,7 @@ class Stop(Exception):
 
 
 def get(path, **params):
+    """GenRank API에 GET 요청 하나를 보낸다. 한도(429)와 점검(503)은 Retry-After만큼 기다렸다 다시 부른다."""
     url = f"{BASE}{path}?{urllib.parse.urlencode({'language': 'ko', **params})}"
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {os.environ['GENRANK_API_KEY']}"})
     for attempt in range(3):
@@ -67,6 +70,15 @@ def summarize(d, races):
     return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found, said=said, timing=when, cites=[sources(r.get("citations"), races) for r in ok]), slugs
 
 
+def save(dest, questions):
+    """주 하나를 한 줄로 적는다. 어느 요청으로 받은 자료인지도 함께 남긴다."""
+    line = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    body = ",\n".join(f'{{"slug":{line(q["slug"])},"question":{line(q["question"])},"slugs":{line(q["slugs"])},"weeks":{{\n'
+                      + ",\n".join(f"{line(w)}:{line(x)}" for w, x in q["weeks"].items()) + "\n}}" for q in questions)
+    api = [f"GET https://www.genrank.com/api/v2/questions/{s}/results?language=ko&week=" for s in QUESTIONS]
+    dest.write_text(f'{{"api":{line(api)},"questions":[\n{body}\n]}}\n', encoding="utf-8")
+
+
 def main():
     if not os.environ.get("GENRANK_API_KEY"):
         sys.exit("GENRANK_API_KEY 환경 변수가 필요합니다.")
@@ -95,7 +107,7 @@ def main():
     if not got:
         print("새 측정 주 없음:", last)
         return
-    dest.write_text(json.dumps(dict(questions=new), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    save(dest, new)
 
 
 def note(ok, reason=""):
