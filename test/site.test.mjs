@@ -36,7 +36,7 @@ test("저장소 어디에도 API 키가 없다", () => {
   for (const f of walk(root)) assert.ok(!/grk_[A-Za-z0-9]{20,}/.test(readFileSync(f, "latin1")), f);
 });
 test("화면 코드에 그라데이션과 흐림 효과가 없다", () => {
-  for (const f of ["style.css", "scene.js", "app.js"]) assert.ok(!/gradient|backdrop-filter|blur\(/i.test(readFileSync(join(docs, f), "utf8")), f);
+  for (const f of ["style.css", "scene.js", "crowd.js", "walk.js", "app.js"]) assert.ok(!/gradient|backdrop-filter|blur\(/i.test(readFileSync(join(docs, f), "utf8")), f);
 });
 test("AI 답변에서 접수 시기와 마감일을 뽑는 규칙", () => {
   assert.equal(execFileSync("python3", [join(root, "test/extract_check.py")], { encoding: "utf8" }).trim(), "ok");
@@ -66,6 +66,13 @@ test("인용한 페이지 수가 화면·설명서·자료에서 같다", () => 
   const [n, home] = ["n", "home"].map(k => all.reduce((s, c) => s + c[k], 0));
   for (const f of ["docs/index.html", "docs/sources/index.html"]) { const t = readFileSync(join(root, f), "utf8"); assert.ok(t.replace(/<[^>]+>/g, "").includes(`${n}쪽 중 대회 홈페이지는 ${home}쪽`)); assert.equal([...t.matchAll(/<path class="[a-z]+" d="([^"]+)"/g)].flatMap(([, d]) => [...d.matchAll(/h(\d+)v(\d+)h-/g)]).reduce((s, [, w, h]) => s + w * h, 0), n); }
   assert.ok(readFileSync(join(root, "README.md"), "utf8").includes(`인용 ${n}개 중 대회 공식 홈페이지는 ${home}개`));
+});
+test("걸어도 된다는 답과 제한시간 횟수가 화면·설명서·자료에서 같다", () => {
+  const { questions } = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")), { races } = JSON.parse(readFileSync(join(root, "data/races.json"), "utf8")), timed = races.filter(r => r.limit);
+  const yes = Object.values(questions[0].weeks).reduce((s, w) => s + w.walk.length, 0), named = questions.flatMap(q => Object.values(q.weeks)).reduce((s, w) => s + timed.reduce((n, r) => n + w.found[r.id].length, 0), 0);
+  const text = f => readFileSync(join(root, f), "utf8").replace(/<[^>]+>/g, "");
+  assert.ok(text("docs/index.html").includes(`중 ${yes}개가 걸어도 된다고 했지만`)); assert.ok(text("docs/limit/index.html").includes(`이름이 ${named}번 나왔습니다`)); assert.ok(text("README.md").includes(`이름은 ${named}번 나왔고`));
+  for (const r of timed) assert.ok(existsSync(join(docs, "race", r.id, "index.html")) && text(`docs/race/${r.id}/index.html`).includes("몇 km까지 걸어도 되나"), r.id);
 });
 test("API 호출 코드와 경로가 설명서 앞부분에서 바로 보인다", () => {
   const readme = readFileSync(join(root, "README.md"), "utf8"), api = readFileSync(join(root, "api/genrank.py"), "utf8");

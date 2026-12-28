@@ -18,14 +18,8 @@ export class Scene {
   }
 
   // runners: [{race, gap, i, passed}], gone: [], sign: 0~1, dist: 달린 거리, bob: 걸음 흔들림
-  // frame: 첫 화면에서 글과 버튼 사이에 비어 있는 세로 구간 [위, 아래]. mix 1이면 그 안에, 0이면 화면 전체에 그린다.
-  draw({ time, dist, runners, gone, sign, bob, frame, mix = 0 }) {
-    const { g, W, H } = this;
-    let hy = H * 0.43, floor = H * 0.9;
-    if (frame && mix > 0) {
-      const top = frame[0] + 58, bottom = Math.max(top + 60, frame[1] - 8), m = mix * mix * (3 - 2 * mix);
-      hy += (top - hy) * m; floor += (top + (bottom - top) / near(10) - floor) * m;
-    }
+  draw({ time, dist, runners, gone, sign, bob }) {
+    const { g, W, H } = this, hy = H * 0.43, floor = H * 0.9;
     this.hy = Math.round(hy); this.floor = floor; this.zoom = Math.min(1.1, (floor - hy) / (H * 0.47)); this.road = Math.min(W * 0.62, 430);
     g.save(); g.translate(0, bob);
     this.sky(); this.ground(dist);
@@ -156,8 +150,8 @@ export class Scene {
   }
 }
 
-// 보내기 좋은 결과 그림: 달리기 배번 한 장. 안전핀 구멍, 초록 머리띠, 가운데 큰 기록
-export function drawCard(cv, { time, got, cites }) {
+// 보내기 좋은 결과 그림: 달리기 배번 한 장. 안전핀 구멍, 초록 머리띠, 가운데 큰 답
+export function drawCard(cv, { head, big, note, lines, cites }) {
   const W = cv.width = 1080, H = cv.height = 1080, g = cv.getContext("2d");
   const fit = (text, x, y, max, room, color, font = DISPLAY, weight = 400) => { let f = max; g.font = `${weight} ${f}px ${font}`; const w = g.measureText(text).width; if (w > room) { f *= room / w; g.font = `${weight} ${f}px ${font}`; } g.fillStyle = color; g.fillText(text, x, y); };
   g.fillStyle = LIME; g.fillRect(0, 0, W, H);
@@ -167,12 +161,12 @@ export function drawCard(cv, { time, got, cites }) {
   for (const px of [x + 34, x + w - 34]) for (const py of [y + 34, y + h - 34]) { g.fillStyle = INK; g.beginPath(); g.arc(px, py, 11, 0, 7); g.fill(); }
   g.textAlign = "center"; g.textBaseline = "middle";
   fit("접수 마감 추격전", W / 2, y + 90, 100, w - 150, "#fff");
-  fit(time ? "내 10km 예상 기록" : "마감 전에 잡은 10km 대회", W / 2, y + 235, 44, w - 100, INK, TEXT, 700);
-  fit(time ?? (got.length ? `${got.length}곳` : "0곳"), W / 2, y + 370, 240, w - 90, INK);
-  const names = got.length ? got : ["다음엔 꼭 잡을게요"], size = Math.min(62, 208 / names.length);
-  if (time) fit(got.length ? `마감 전에 ${got.length}곳을 잡았어요` : "모두 놓쳤어요", W / 2, y + 515, 40, w - 100, INK, TEXT, 700);
-  names.slice(0, 4).forEach((n, i) => fit(n, W / 2, y + 555 + size / 2 + i * size * 1.02, size, w - 120, "#c23a00"));
-  fit(cites ? `AI가 인용한 ${cites.n}쪽 중 대회 홈페이지는 ${cites.home}쪽` : "지금 신청되는 대회를 뛰어서 잡기", W / 2, y + h - 76, 46, w - 130, INK);
+  fit(head, W / 2, y + 235, 46, w - 100, INK, TEXT, 700);
+  fit(big, W / 2, y + 370, 240, w - 90, INK);
+  fit(note, W / 2, y + 515, 40, w - 100, INK, TEXT, 700);
+  const size = Math.min(62, 208 / Math.max(1, lines.length));
+  lines.slice(0, 4).forEach((n, i) => fit(n, W / 2, y + 555 + size / 2 + i * size * 1.02, size, w - 120, "#c23a00"));
+  fit(cites ? `AI가 인용한 ${cites.n}쪽 중 대회 홈페이지는 ${cites.home}쪽` : "30초 걷고 30초 뛰면 나오는 답", W / 2, y + h - 76, 46, w - 130, INK);
   fit("출처: GenRank.com", W / 2, y + h - 30, 26, w, INK, TEXT, 700);
 }
 

@@ -3,31 +3,33 @@
 <main id="intro">
   <div class="head">
     <h1>접수 마감 <br>추격전</h1>
-    <p id="lead">{{lead}} 지금 신청되는 {{open}}곳을 뛰어서 잡으세요.</p>
+    <p id="lead">{{lead}}</p>
     <div id="saved" hidden></div>
   </div>
   <div class="foot">
     <p id="notice" role="status">대회 정보를 불러오는 중입니다.</p>
     <button class="alt" id="retry" hidden>다시 불러오기</button>
-    <button class="go" id="go" disabled>제자리에서 뛰어 잡기</button>
+    <button class="go" id="go" disabled>30초 걷고 30초 뛰기</button>
     <fieldset id="who" hidden>
       <legend>평소 어떤 AI에게 묻나요?</legend>
       <div class="pick" id="ai"></div>
+      <p id="aiLine"></p>
     </fieldset>
     <div class="two">
-      <button class="alt" id="goTap" disabled>버튼을 눌러 잡기</button>
-      <button class="alt" id="stepOpen" aria-expanded="false" aria-controls="stepBox">걸음 길이 바꾸기</button>
+      <button class="alt" id="goOut" disabled>밖에서 재기</button>
+      <button class="alt" id="goTap" disabled>버튼으로 하기</button>
+      <button class="alt" id="stepOpen" aria-expanded="false" aria-controls="stepBox">걸음 길이 70cm</button>
     </div>
     <div id="stepBox" hidden><div class="pick" id="seg" role="group" aria-label="내 한 걸음 길이"></div></div>
-    <p><span id="need">10km를 1시간 30분에 뛰려면 1분에 159걸음</span><br>마감이 다가올수록 주자가 빨라집니다. 휴대폰을 꼭 쥐고 뛰세요. 움직임은 저장하지 않고, 잡은 대회는 이 기기에만 저장합니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a>, {{week}} 주까지 측정</p>
+    <p>제자리에서는 걸음 박자로 속도를 추정하고, 밖에서는 위치로 잽니다. 휴대폰을 꼭 쥐고 뛰세요. 움직임과 위치는 저장하거나 보내지 않습니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a>, {{week}} 주까지 측정</p>
   </div>
 </main>
 
 <section id="run" hidden aria-label="추격 화면">
   <div class="hud">
-    <div><b id="left">60</b><span>초 남음</span></div>
+    <div><b id="left">30</b><span id="unit">초 걷기</span></div>
     <button id="stop">그만하기</button>
-    <div><b id="spm">0</b><span id="target"></span></div>
+    <div><b id="speed">0.0</b><span id="target"></span></div>
   </div>
   <div class="low">
     <p id="say" role="status"></p>
@@ -38,6 +40,13 @@
 
 <main id="end" hidden>
   <header><h1 id="title" tabindex="-1"></h1><p id="sum"></p><p id="mypace"></p></header>
+  <section id="walkBox">
+    <h2 id="walkTitle"></h2>
+    <p id="walkText"></p>
+    <canvas id="lanes" role="img" aria-label="대회마다 제한시간까지 어디까지 가는지 보여 주는 길"></canvas>
+    <label class="pull"><span>10km 중 걷는 거리</span><output id="pullOut" for="pull"></output><input id="pull" type="range" min="0" max="10" step="0.1"></label>
+    <p class="src" id="walkSrc"></p>
+  </section>
   <p id="aiNote"></p>
   <ul id="got" class="sheet"></ul>
   <div class="acts"><button class="go" id="again">다시 뛰기</button><canvas id="card" role="img" width="1080" height="1080"></canvas><button class="alt line" id="share">배번 그림 보내기</button></div>

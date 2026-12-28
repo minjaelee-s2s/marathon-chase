@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "api"))
-from extract import deadline, sources, timing  # noqa: E402
+from extract import deadline, limit, sources, timing, walking  # noqa: E402
 
 months = lambda s: (t["min"], t["max"]) if (t := timing(s)) else None
 assert months("접수는 보통 대회일 2~3개월 전에 열리고 빠르게 마감됨") == (2, 3)
@@ -22,6 +22,12 @@ assert until("부천국제10km로드레이스\n- 접수는 1월 6일까지예요
 assert until("2027 초코런 | 접수 중 (~27.01.27)", "choco") == "2027-01-27"
 assert until("부천국제10km\n좋은 대회\n초코런\n접수는 1월 27일까지", "bucheon") is None  # 다른 대회의 날짜
 assert until("대구마라톤\n건강달리기 종목은 접수가 2026.10.26~11.01 선착순", "daegu") is None  # 10km가 아닌 종목
+cut = lambda s, id: limit(s, race[id], races)
+assert cut("부산 다대포 마라톤\n- 10km 제한시간은 **2시간**이에요", "dadaepo") == 120
+assert cut("부천국제10km\n제한 시간 1시간 30분", "bucheon") == 90 and cut("부천국제10km\n평탄한 코스\n초코런\n제한시간이 2시간", "bucheon") is None
+assert walking("힘들면 걸어도 괜찮습니다.") == (True, False)
+assert walking("평소 연습 때 걷뛰로 10km를 채워 보세요.") == (False, False) and walking("걷기와 달리기를 병행하며 5km에 익숙해진 뒤") == (False, False)
+assert walking("10km 중 3km까지 걸어도 완주할 수 있습니다.") == (True, True) and walking("5km를 걷거나 뛰어 완주하기 어렵다면")[1] is False
 c = lambda *us: [dict(url=u) for u in us]
 assert sources(c("https://www.bskrun.co.kr/a", "https://m.blog.naver.com/x/1", "https://a.tistory.com/2", "https://kormarathon.com/", "https://kormarathon.com/"), races) == dict(n=4, blog=2, home=1, races=["bucheon"])
 assert sources(c("https://notbskrun.co.kr/", "https://blogger-run.kr/"), races) == dict(n=2, blog=0, home=0, races=[])  # 비슷한 주소를 공식이나 블로그로 세지 않는다

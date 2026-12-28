@@ -7,6 +7,10 @@ UNTIL = re.compile(rf"(?:접수|마감)[^\n]{{0,60}}?(?:[~∼]\s*{DATE}|{DATE}(?
 MONTHS = re.compile(r"(\d+)\s*[~∼–-]\s*(\d+)\s*개월\s*(?:전|일찍)")
 VERB = re.compile(r"((?:열리|열림|시작|접수하|진행되는 신청)\w*)|(마감|확인)")
 BLOCK = re.compile(r"\s*(#|\*\*\d|\d+\.\s|-{3})")  # 다음 대회 이야기로 넘어가는 줄
+LIMIT = re.compile(r"(?:제한\s*시간|컷오프)[^\n\d]{0,20}(?:(\d)\s*시간(?:\s*(\d+)\s*분)?|(\d{2,3})\s*분)")
+MIX = re.compile(r"걷뛰|걷기와\s*(?:뛰기|달리기)|(?:뛰기|달리기)와\s*걷기|걷기·달리기|걷기를 섞|걸어도|걷더라도|걷다 뛰다")
+DRILL = re.compile(r"연습 때|훈련은|(?<!\d)5km|시작하세요")
+WALK_KM = re.compile(r"\d\s*(?:km|킬로)\s*(?:까지|정도|쯤|만|는|를|은)?\s*(?:걷(?!거나)|걸어|걸을)")
 plain = lambda s: re.sub(r"[*\\]", "", s)
 
 
@@ -20,8 +24,8 @@ def timing(text):
                 return dict(min=int(m[1]), max=int(m[2]), text=words[words.find(" ") + 1:].strip()[:60])
 
 
-def deadline(text, race, races, week):
-    """그 대회를 말한 문단에서 "○월 ○일까지"를 찾는다. 연도가 없으면 측정 주 뒤에 처음 오는 날로 읽는다."""
+def about(text, race, races):
+    """그 대회를 말한 문단들. 다음 대회 이야기가 나오면 끊는다."""
     lines = text.split("\n")
     others = [re.compile(r["text"]) for r in races if r["id"] != race["id"]]
     for i, line in enumerate(lines):
@@ -30,13 +34,32 @@ def deadline(text, race, races, week):
         end = i + 1
         while end < min(len(lines), i + 7) and not BLOCK.match(lines[end]) and not any(o.search(lines[end]) for o in others):
             end += 1
-        for m in UNTIL.finditer(plain("\n".join(lines[i:end]))):
-            if re.search(r"건강달리기[^.\n]{0,8}$", m.string[:m.start()]) or "건강달리기" in m[0]:  # 10km가 아닌 종목의 날짜
+        yield plain("\n".join(lines[i:end]))
+
+
+def deadline(text, race, races, week):
+    """그 대회를 말한 문단에서 "○월 ○일까지"를 찾는다. 연도가 없으면 측정 주 뒤에 처음 오는 날로 읽는다."""
+    for part in about(text, race, races):
+        for m in UNTIL.finditer(part):
+            if re.search(r"건강달리기[^.\n]{0,8}$", part[:m.start()]) or "건강달리기" in m[0]:  # 10km가 아닌 종목의 날짜
                 continue
             y, yy, mo, d = m.groups()[:4] if m[3] else m.groups()[4:]
             year = int(y or (f"20{yy}" if yy else week[:4]))
             iso = f"{year}-{int(mo):02}-{int(d):02}"
             return iso if y or yy or iso >= week else f"{year + 1}{iso[4:]}"
+
+
+def limit(text, race, races):
+    """그 대회를 말한 문단에서 제한시간을 찾아 분으로 돌려준다."""
+    for part in about(text, race, races):
+        if m := LIMIT.search(part):
+            return int(m[1] or 0) * 60 + int(m[2] or 0) if m[1] else int(m[3])
+
+
+def walking(text):
+    """대회에서 걸어도 된다고 말했는지, 그때 몇 km를 걸을지도 말했는지. 연습 방법과 5km 이야기는 뺀다."""
+    lines = re.split(r"\n|(?<=[.!?])\s", plain(text))
+    return any(MIX.search(s) and not DRILL.search(s) for s in lines), any(WALK_KM.search(s) for s in lines)
 
 
 host = lambda url: re.sub(r"^(www|m)\.", "", urlparse(url or "").netloc)

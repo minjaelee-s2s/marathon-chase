@@ -31,7 +31,7 @@ const races = [
 test("마감이 가까울수록 빠르고, 끝난 대회는 잡을 수 없다", () => {
   const s = setup(races, now);
   assert.deepEqual(s.open.map(r => r.name), ["여유", "추가", "급"]); assert.equal(s.gone.length, 1);
-  for (let i = 0; i < 600; i++) tick(s, 3, 0.1);
+  for (let i = 0; i < 600; i++) tick(s, 9, 0.1);
   assert.ok(s.open.every(r => r.caught)); assert.equal(s.gone.length, 1);
 });
 test("마감일이 지나면 스스로 떠난 대회가 된다", () => {
@@ -39,23 +39,32 @@ test("마감일이 지나면 스스로 떠난 대회가 된다", () => {
 });
 test("서 있으면 아무것도 못 잡는다", () => { const s = setup(races, now); for (let i = 0; i < 600; i++) tick(s, 0, 0.1); assert.ok(s.open.every(r => !r.caught)); });
 
-test("완주 페이스보다 느리면 한 곳도 못 잡고, 넘으면 잡는다", async () => {
-  const { speedOf, needSpm, finishMin } = await import("../docs/game.js");
+const { mostWalk, down, needKmh, limitOf, kmhOf, gpsKmh, whereAt } = await import("../docs/game.js");
+test("대회의 제한시간에 맞는 속도보다 느리면 못 잡고, 넘으면 30초 안에 잡는다", async () => {
   const d = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../docs/data.json", import.meta.url), "utf8"));
-  const now = Date.parse("2026-12-24T12:00:00+09:00");
-  assert.deepEqual([65, 70, 75, 80].map(needSpm), [171, 159, 149, 139]);
-  for (const cm of [65, 70, 75, 80]) {
-    const need = needSpm(cm);
-    assert.ok(finishMin(need, cm) <= 90 && finishMin(need - 1, cm) > 90, `${cm}`);
-    const play = spm => { const s = setup(d.races, now), first = s.open[0].gap; for (let i = 0; i < 1800; i++) tick(s, speedOf(spm, need), 1 / 30); return { s, first }; };
-    for (const spm of [60, 110, need - 1]) {
-      const { s, first } = play(spm);
-      assert.equal(s.open.filter(r => r.caught).length, 0); assert.ok(s.open[0].gap > first);
-    }
-    for (const spm of [need, need + 15]) assert.ok(play(spm).s.open.every(r => r.caught), `${cm} ${spm}`);
-    // 마감이 아주 멀어도 느리면 못 잡는다
-    const far = setup([{ id: "x", name: "x", state: "open", date: "2028-01-01", deadline: "2027-12-01T00:00:00+09:00" }], now);
-    for (let i = 0; i < 1800; i++) tick(far, speedOf(need - 1, need), 1 / 30);
-    assert.equal(far.open[0].caught, false);
+  const play = kmh => { const s = setup(d.races, now); for (let i = 0; i < 900; i++) tick(s, kmh, 1 / 30); return s.open; };
+  for (const kmh of [3, 4.9, 5, 5.9, 6, 6.6, 6.67, 8, 12]) for (const r of play(kmh)) assert.equal(r.caught, kmh >= needKmh(r), `${r.name} ${kmh}`);
+  const s = setup(d.races, now), before = s.open.map(r => r.gap); for (let i = 0; i < 900; i++) tick(s, 5, 1 / 30, false);
+  assert.deepEqual(s.open.map(r => r.gap), before); // 걷는 동안에는 거리가 그대로다
+});
+test("걸어도 되는 거리는 제한시간 안이고 0.1km만 더 걸어도 늦는다", () => {
+  const time = (x, w, r) => (x / w + (10 - x) / r) * 60;
+  for (const limit of [90, 100, 120]) for (let w = 3; w <= 6.5; w += .25) for (let r = w; r <= 13; r += .25) {
+    const km = mostWalk(limit, w, r), at = `${limit} ${w} ${r} ${km}`;
+    if (km < 0) assert.ok(time(0, w, r) > limit, at);
+    else if (km === 10) assert.ok(time(10, w, r) <= limit + 1e-6, at);
+    else { assert.ok(time(down(km), w, r) <= limit + 1e-6, at); assert.ok(time(down(km) + .11, w, r) > limit, at); assert.ok(whereAt(limit, down(km), { w, r }) >= 10 - 1e-6, at); }
   }
+  assert.deepEqual([90, 100, 120].map(m => down(mostWalk(m, 5, 8))), [3.3, 5.5, 10]); assert.equal(limitOf({}), 90); assert.equal(kmhOf(100, 100), 6);
+});
+test("위치 기록으로 속도를 5% 안에서 재고, 믿기 어려우면 재지 않는다", () => {
+  let seed = 3; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5;
+  const walk = (kmh, v, acc = 8, noise = 0) => Array.from({ length: 31 }, (_, t) => ({ t, lat: 37.5 + (kmh / 3.6 * t + rnd() * noise) / 111320, lon: 127, acc, v: v ? kmh / 3.6 + rnd() * .3 : null }));
+  for (const kmh of [4.5, 8, 11]) { assert.ok(Math.abs(gpsKmh(walk(kmh, true), 6, 30) / kmh - 1) < .05); assert.ok(Math.abs(gpsKmh(walk(kmh, false, 8, 1), 6, 30) / kmh - 1) < .05); }
+  assert.equal(gpsKmh(walk(8, true, 60), 6, 30), null); assert.equal(gpsKmh(walk(8, false).slice(0, 9), 6, 30), null);
+});
+test("약하게 흔들리는 걷기도 센다", () => {
+  const d = new StepDetector(); d.floor = 1; let n = 0;
+  for (let i = 0; i < 1800; i++) { const t = i / 60; if (d.push(9.81 + 1.8 * Math.sin(2 * Math.PI * 1.8 * t), t * 1000)) n++; }
+  assert.ok(Math.abs(n * 2 - 108) < 11, String(n * 2));
 });
