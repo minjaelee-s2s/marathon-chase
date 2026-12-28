@@ -67,7 +67,7 @@ for r in known:
 missed = [r for r in known if r["over"] > 0]
 early = max(t["max"] for t in told) if told else 0
 for r in races:
-    r["said"] = [(w, weeks[w]["models"][i], d) for w in W for i, d in weeks[w]["said"][r["id"]]]
+    r["said"] = [(w, weeks[w]["models"][i], d) for w in W for i, d in weeks[w]["said"].get(r["id"], [])]
 
 # AI가 인용한 페이지 가운데 대회 공식 홈페이지가 몇 개인지 센다
 cites = [c for q in questions for w in q["weeks"].values() for c in w["cites"]]
@@ -75,6 +75,7 @@ pages_n, home_n, blog_n = (sum(c[k] for c in cites) for k in ("n", "home", "blog
 for r in races:
     seen = [r["id"] in w["cites"][i]["races"] for q in questions for w in q["weeks"].values() for i in w["found"][r["id"]]]
     r["named"], r["looked"] = len(seen), sum(seen)
+    r["told"] = sum(len(w["limits"].get(r["id"], [])) for q in questions for w in q["weeks"].values())
 named, looked = (sum(r[k] for r in races if r["official"]) for k in ("named", "looked"))
 official_n = sum(bool(r["official"]) for r in races)
 
@@ -82,7 +83,7 @@ official_n = sum(bool(r["official"]) for r in races)
 walk_n, km_n = (sum(len(w[k]) for w in weeks.values()) for k in ("walk", "walkKm"))
 timed = sorted((r for r in races if r.get("limit")), key=lambda r: (r["limit"], r["date"]))
 timed_named = sum(len(w["found"][r["id"]]) for q in questions for w in q["weeks"].values() for r in timed)
-timed_told = sum(len(w["limits"][r["id"]]) for q in questions for w in q["weeks"].values() for r in timed)
+timed_told = sum(len(w["limits"].get(r["id"], [])) for q in questions for w in q["weeks"].values() for r in timed)
 hm = lambda m: f"{m // 60}시간" + (f" {m % 60}분" if m % 60 else "")
 FAR_TOLD = "몇 km까지인지 말한 답은 없었습니다" if not km_n else f"몇 km까지인지 말한 답은 {km_n}개였습니다"
 TIME_TOLD = "한 번도 없었습니다" if not timed_told else f"{timed_told}번이었습니다"
@@ -308,8 +309,8 @@ DOCS.mkdir(exist_ok=True)
 shutil.copy(ROOT / "web/phone.css", DOCS / "phone.css")
 (DOCS / ".nojekyll").touch()
 found = {QID[q["slug"]]: [r["id"] for r in races if any(w["found"][r["id"]] for w in q["weeks"].values())] for q in questions}
-keys = ("id", "name", "short", "date", "state", "deadline", "closed", "note", "official", "quote", "answers", "late", "by", "lateBy", "genrank", "said", "over", "limit", "limitUrl")
-data = dict(checked=info["checked"], update=update, groups=groups, late=len(late_answers), plan=dict(answers=top, min=lo, max=hi, all=ALL) if told else None, question=ans["question"], cites=dict(n=pages_n, home=home_n, blog=blog_n) if pages_n else None, walk=dict(yes=walk_n, km=km_n), questionUrl=Q_URL, found=found, total=total, weeks=[W[0], W[-1]],
+keys = ("id", "name", "short", "date", "state", "deadline", "closed", "note", "official", "quote", "answers", "late", "by", "lateBy", "genrank", "said", "over", "limit", "limitUrl", "named", "told")
+data = dict(checked=info["checked"], update=update, groups=groups, late=len(late_answers), plan=dict(answers=top, min=lo, max=hi, all=ALL) if told else None, question=ans["question"], cites=dict(n=pages_n, home=home_n, blog=blog_n) if pages_n else None, everything=everything, walk=dict(yes=walk_n, km=km_n) | (dict(quote=info["walkQuote"]) if info.get("walkQuote", {}).get("week", "") in W else {}), questionUrl=Q_URL, found=found, total=total, weeks=[W[0], W[-1]],
             races=[{k: r[k] for k in keys if r.get(k) is not None} | {"said": said(r)} for r in races])
 (DOCS / "data.json").write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
 (DOCS / "index.html").write_text(page(
@@ -361,9 +362,9 @@ for r in races:
     plan = ""
     if r.get("limit"):
         n = sum(len(w["found"][r["id"]]) for q in questions for w in q["weeks"].values())
-        told_n = sum(len(w["limits"][r["id"]]) for q in questions for w in q["weeks"].values())
+        told_n = r["told"]
         plan = (f'<section><h2>제한시간 {hm(r["limit"])}, 몇 km까지 걸어도 되나</h2><p>10km 제한시간은 공식 홈페이지에 {hm(r["limit"])}으로 적혀 있습니다. 이 대회를 댄 AI 답변 {n}개 중 제한시간을 알려 준 답은 {f"{told_n}개" if told_n else "없습니다"}. '
-                f'<a href="{r["limitUrl"]}">공식 제한시간</a></p>{paces({r["short"][0]: r["limit"]})}<p class="src">“늦음”은 다 뛰어도 늦는다는 뜻입니다. 그 속도를 끝까지 지킨다고 본 계산입니다. <a href="../../">내 속도 재 보기</a></p></section>')
+                f'<a href="{r["limitUrl"]}">공식 제한시간</a></p>{paces({r["short"][0]: r["limit"]})}<p class="src">“늦음”은 다 뛰어도 늦는다는 뜻입니다. 10km 평균 속도로 보세요. 30초 잰 속도보다 느립니다. <a href="../../">내 속도 재 보기</a></p></section>')
     if r.get("reg"):
         g = r["reg"]
         if not g["open"]:
@@ -515,7 +516,7 @@ for q in questions:
 </main><script type="module" src="../../status.js"></script>""", "q-" + QID[q["slug"]], 2)
 
 # 첫 화면의 HTML에 모든 주소의 제목과 설명을 구조화 데이터로 넣는다
-items = [{"@type": "ListItem", "position": i, "item": {"@type": "WebPage", "@id": f"{SITE}/{x['path']}", "name": x["title"], "description": x["desc"]}} for i, x in enumerate(listed, 1)]
+items = [{"@type": "ListItem", "position": i, "item": {"@type": "WebPage", "@id": f"{SITE}/{x['path']}", "name": x["title"]}} for i, x in enumerate(listed, 1)]
 ld = json.dumps({"@context": "https://schema.org", "@type": "ItemList", "name": "접수 마감 추격전의 모든 페이지", "itemListElement": items}, ensure_ascii=False).replace("<", "\\u003c")
 f = DOCS / "index.html"
 f.write_text(f.read_text(encoding="utf-8").replace("{{list}}", f'<script type="application/ld+json">\n{ld}\n</script>\n'), encoding="utf-8")

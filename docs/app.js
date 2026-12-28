@@ -1,4 +1,4 @@
-import { GOAL_MIN, RUN, StepDetector, WALK, cadence, down, gpsKmh, kmhOf, limitOf, mostWalk, needKmh, needSpm, setup, tick } from "./game.js";
+import { GOAL_MIN, RUN, StepDetector, WALK, cadence, down, gpsKmh, kmhOf, limitOf, mostWalk, needKmh, needRun, needSpm, setup, slower, SLOW, tick } from "./game.js";
 import { Crowd, LAST } from "./crowd.js";
 import { Lanes, hm } from "./walk.js";
 import { DISPLAY, Scene, drawCard, status } from "./scene.js";
@@ -193,27 +193,70 @@ function measure() {
   return { w: kmhOf(sums.walk[0] / sums.walk[1], cm), r: kmhOf(sums.run[0] / sums.run[1], cm), how: "step" };
 }
 const EXAMPLE = { w: 5, r: 8 };
-const far = km => km < 0 ? "다 뛰어도 늦음" : km >= 10 ? "다 걸어도 완주" : `${down(km).toFixed(1)}km까지`;
-const answer = (r, who) => { const km = mostWalk(limitOf(r), who.w, who.r); return `${r.limit ? "제한시간" : "제한시간을 찾지 못해"} ${hm(limitOf(r))}${r.limit ? "입니다" : "으로 계산했습니다"}. 이 속도를 지키면 ${km < 0 ? "내내 뛰어도 늦습니다" : km >= 10 ? "처음부터 끝까지 걸어도 들어옵니다" : `${down(km).toFixed(1)}km까지 걸어도 됩니다`}.`; };
+const TIRED = 10; // 제목과 배번 그림에서 "지치지 않으면"과 견줄 때 쓰는 %. 예측이 아니라 비교하는 값이다
+const short = km => km < 0 ? "늦음" : km >= 10 ? "전부" : `${down(km).toFixed(1)}km`;
+const kmOf = (r, who, pct) => mostWalk(limitOf(r), slower(who, pct).w, slower(who, pct).r);
+// 느려질 때부터 지치지 않을 때까지의 범위
+function span(r, who) {
+  const a = kmOf(r, who, TIRED), b = kmOf(r, who, 0);
+  return b < 0 ? "다 뛰어도 늦음" : a >= 10 ? "다 걸어도 완주" : a < 0 ? `최대 ${short(b)}` : b >= 10 ? `${short(a)}~전부` : down(a) === down(b) ? short(b) : `${down(a).toFixed(1)}~${short(b)}`;
+}
+const words = km => km < 0 ? "다 뛰어도 늦고" : km >= 10 ? "다 걸어도 들어오고" : `${short(km)}까지 걸어도 되고`;
+function answer(r, who) {
+  const a = kmOf(r, who, 0), b = kmOf(r, who, TIRED), t = `${r.limit ? "제한시간" : "제한시간을 찾지 못해"} ${hm(limitOf(r))}${r.limit ? "입니다" : "으로 계산했습니다"}.`;
+  return `${t} ${a < 0 ? "내내 뛰어도 늦습니다." : `지치지 않으면 ${words(a)}, ${TIRED}% 느려지면 ${b < 0 ? "다 뛰어도 늦습니다" : b >= 10 ? "그래도 다 걸어서 들어옵니다" : `${short(b)}까지입니다`}.`}`;
+}
 
 // 끌어 보는 그림
-let lanes, walk = 0, idle = true;
+let lanes, walk = 0, idle = true, shown = [], tired = TIRED;
 function demo(now, dt) {
   if (idle || $("walkBox").hidden) return;
   const b = $("lanes").getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight - 120) return;
   idle = !lanes.draw(walk, now, dt);
 }
-const pull = () => { $("pullOut").textContent = `${walk.toFixed(1)}km`; idle = false; };
+const pull = () => {
+  $("pullOut").textContent = `${walk.toFixed(1)}km`; idle = false;
+  const who = slower(me ?? EXAMPLE, tired);
+  $("need").style.gridTemplateColumns = `repeat(${shown.length},minmax(0,1fr))`;
+  $("need").replaceChildren(el("p", walk >= 10 ? "10km를 모두 걸으면" : walk ? `나머지 ${(10 - walk).toFixed(1)}km에 필요한 평균 속도` : "10km에 필요한 평균 속도"), ...shown.map(r => {
+    const d = el("div"), v = Math.ceil(needRun(limitOf(r), walk, who.w) * 10 - 1e-6) / 10, sec = Math.floor(3600 / v);
+    const pace = `1km ${Math.floor(sec / 60)}분 ${sec % 60}초`;
+    d.append(el("span", r.short[0]), el("b", v === Infinity || v > 20 ? "못 들어옴" : v <= who.w ? "걸어도 됨" : `시속 ${v.toFixed(1)}`), el("span", v === Infinity || v > 20 ? "걷는 거리를 줄이세요" : v <= who.w ? "뛰지 않아도 완주" : pace)); return d;
+  }));
+};
+// 고른 만큼 느려진 나로 그림을 다시 그린다
+function tire(pct) {
+  tired = pct; const who = slower(me ?? EXAMPLE, pct), mid = shown.map(r => mostWalk(limitOf(r), who.w, who.r)).find(x => x >= 0 && x < 10);
+  lanes.set(shown, who); $("pull").value = mid === undefined ? 4 : Math.min(9.5, down(mid) + .7); walk = +$("pull").value; lanes.play(calm); pull(); lanes.draw(walk, 0, 0);
+}
 $("pull").oninput = e => { walk = +e.target.value; lanes.play(true); pull(); };
 $("pull").onchange = () => { lanes.play(calm); pull(); };
 function showWalk(list) {
   $("walkBox").hidden = !list.length; if (!list.length) return;
-  const who = me ?? EXAMPLE, km = list.map(r => mostWalk(limitOf(r), who.w, who.r)), mid = km.find(x => x >= 0 && x < 10);
-  $("walkTitle").textContent = me ? "걷는 거리를 끌어 보세요" : "휴대폰으로 재면 내 답이 나옵니다";
-  $("walkText").textContent = me ? "같은 내가 여러 대회를 동시에 뜁니다. 먼저 뛰고 나머지를 걷는 것으로 그렸습니다." : `아래는 시속 ${who.w}km로 걷고 ${who.r}km로 뛰는 사람의 예시입니다. 걷는 거리를 끌어 보세요.`;
-  $("walkSrc").replaceChildren("제한시간: ", ...list.flatMap((r, i) => [i ? ", " : "", r.limit ? link(`${r.name} ${hm(r.limit)}`, r.limitUrl) : `${r.name}은 찾지 못해 ${hm(GOAL_MIN)}으로 계산`]), ". 급수, 출발 대기, 지쳐서 느려지는 것은 빠진 계산입니다.");
-  lanes ??= new Lanes($("lanes")); lanes.set(list, who);
-  walk = mid === undefined ? 4 : Math.min(9.5, down(mid) + .7); $("pull").value = walk; walk = +$("pull").value; lanes.play(calm); pull(); lanes.draw(walk, 0, 0);
+  const who = me ?? EXAMPLE; shown = list;
+  $("walkTitle").textContent = me ? "10km를 뛰면 얼마나 느려질까요?" : "휴대폰으로 재면 내 답이 나옵니다";
+  $("walkText").textContent = `${me ? "" : `시속 ${who.w}km로 걷고 ${who.r}km로 뛰는 사람의 예시입니다. `}30초는 지치기 전이라 10km 평균보다 빠르기 쉽습니다. 얼마나 느려질지는 사람마다 달라 네 가지를 모두 계산했습니다. 하나를 고르고 걷는 거리를 끌어 보세요.`;
+  const cols = `minmax(0,1.25fr) repeat(${list.length},minmax(0,1fr))`, head = el("legend"), top = el("div", null, "th"); head.textContent = "10km 평균 속도마다 걸어도 되는 거리";
+  top.style.gridTemplateColumns = cols; top.setAttribute("aria-hidden", "true"); top.append(el("span", "30초 때보다"), ...list.map(r => el("span", r.short[0])));
+  $("slow").replaceChildren(head, top, ...SLOW.map(p => {
+    const l = el("label"), i = el("input"), name = p ? `${p}% 느리면` : "그대로면", km = list.map(r => short(kmOf(r, who, p)));
+    i.type = "radio"; i.name = "slow"; i.checked = p === TIRED; i.onchange = () => tire(p); i.setAttribute("aria-label", `${name}: ${list.map((r, n) => `${r.name} ${km[n]}`).join(", ")}`);
+    l.style.gridTemplateColumns = cols; l.append(i, el("span", name), ...km.map(x => el("b", x))); return l;
+  }));
+  $("walkSrc").replaceChildren("제한시간: ", ...list.flatMap((r, i) => [i ? ", " : "", r.limit ? link(`${r.name} ${hm(r.limit)}`, r.limitUrl) : `${r.name}은 찾지 못해 ${hm(GOAL_MIN)}으로 계산`]), ". 걷는 속도도 같은 만큼 느려진다고 계산했습니다. 급수와 출발 대기 시간은 빠져 있습니다.");
+  lanes ??= new Lanes($("lanes")); tire(TIRED);
+}
+// AI가 한 말, 공식 제한시간, 내 답을 맞붙인다
+function showAi(list) {
+  const q = data.walk?.quote, rows = list.filter(r => r.limit); $("aiBox").hidden = !rows.length; if (!rows.length) return;
+  $("aiTitle").textContent = q ? "AI가 말한 “조금”은 몇 km일까" : "AI가 말하지 않은 숫자";
+  $("aiSaid").hidden = !q; if (q) { const f = el("footer"); f.append(link(`${q.who}, ${day(q.week)} 주 답변`, data.questionUrl)); $("aiSaid").replaceChildren(el("p", `“${q.text}”`), f); }
+  $("aiMe").textContent = me ? "내 답" : "예시";
+  $("aiRows").replaceChildren(...rows.map(r => {
+    const tr = el("tr"), th = el("th"), td = el("td"), a = el("a", r.short[0]); th.scope = "row"; a.href = `race/${r.id}/`; a.setAttribute("aria-label", `${r.name} 기록`); th.append(a); td.append(link(hm(r.limit), r.limitUrl));
+    tr.append(th, td, el("td", `${r.named}개 중 ${r.told}개`), el("td", span(r, me ?? EXAMPLE).replace("다 걸어도 완주", "전부").replace("다 뛰어도 ", ""))); return tr;
+  }));
+  $("aiSrc").replaceChildren(`가운데 칸은 GenRank로 받은 AI 답변 ${data.everything}개에서 이름이 나온 답 중 제한시간을 말한 답입니다. 걸어도 된다고 한 답은 초보용 대회를 물은 ${data.total}개 중 ${data.walk.yes}개이고, ${data.walk.km ? `몇 km까지인지 말한 답은 ${data.walk.km}개` : "몇 km까지인지 말한 답은 없"}습니다. `.replace(/개습니다/, "개입니다"), Object.assign(el("a", "답변 기록 보기"), { href: "limit/" }));
 }
 
 function finish() {
@@ -224,21 +267,21 @@ function finish() {
   const km = me ? list.map(r => mostWalk(limitOf(r), me.w, me.r)) : [], lead = km.findIndex(x => x >= 0), top = list[lead];
   const tried = mode !== "tap" && !me;
   if (me && list.length) {
-    $("title").textContent = lead < 0 ? "아직은 다 뛰어도 늦어요" : km[lead] >= 10 ? "다 걸어도 완주해요" : `${down(km[lead]).toFixed(1)}km까지 걸어도 돼요`;
-    $("sum").textContent = lead < 0 ? `제한시간이 가장 긴 ${list[list.length - 1].name}도 시속 ${needKmh(list[list.length - 1]).toFixed(1)}km가 필요합니다.`
-      : [`${top.name}에서 제한시간 ${hm(limitOf(top))} 안에 들어오는 거리입니다.`, ...list.map((r, i) => i === lead ? "" : `${r.name}: ${far(km[i])}.`)].filter(Boolean).join(" ");
-    const slow = lead < 0 ? -1 : mostWalk(limitOf(top), me.w * .95, me.r * .95);
-    $("mypace").replaceChildren(el("b", `걷기 ${me.w.toFixed(1)} · 뛰기 ${me.r.toFixed(1)}km/h`), `${me.how === "gps" ? "위치로 잰 속도입니다. 30초라 오차가 있습니다." : `걸음 박자에 한 걸음 ${cm}cm를 곱한 추정입니다.`} 뛰는 속도로만 가면 10km에 ${hm(600 / me.r)}입니다.${lead >= 0 && km[lead] < 10 ? ` 뒤로 가며 속도가 5% 떨어지면 ${top.name}는 ${slow < 0 ? "다 뛰어도 늦습니다" : `${down(slow).toFixed(1)}km로 줄어듭니다`}.` : ""}`);
+    const pair = (label, km) => { const d = el("span", label); d.append(el("b", short(km))); return d; }, last = list[list.length - 1];
+    if (lead < 0) $("title").textContent = "아직은 다 뛰어도 늦어요"; else $("title").replaceChildren(el("span", `${top.name}, 걸어도 되는 거리`), " ", pair("지치지 않으면", km[lead]), " ", pair(`${TIRED}% 느려지면`, kmOf(top, me, TIRED)));
+    $("sum").textContent = lead < 0 ? `제한시간이 가장 긴 ${last.name}도 시속 ${needKmh(last).toFixed(1)}km가 필요합니다.` : `제한시간 ${hm(limitOf(top))} 안에 들어오려면 10km 중 이만큼까지 걸어도 됩니다.`;
+    $("mypace").replaceChildren(el("b", `걷기 ${me.w.toFixed(1)} · 뛰기 ${me.r.toFixed(1)}km/h`), me.how === "gps" ? "위치로 30초씩 잰 속도라 오차가 있습니다." : `30초씩 잰 걸음 박자에 한 걸음 ${cm}cm를 곱한 추정입니다.`);
   } else {
     $("title").textContent = tried ? "아직 답이 없어요" : got.length ? `${got.length}곳을 잡았어요` : "모두 놓쳤어요";
     $("sum").textContent = tried ? `${WALK}초 걷고 ${RUN}초 뛰어야 내 속도와 걸어도 되는 거리가 나옵니다.` : got.length ? "마감 전에 공식 페이지에서 신청 상태를 확인하세요." : "제한시간에 맞는 속도로 눌러야 잡힙니다. 아래 대회는 아직 접수 중입니다.";
   }
+  $("title").classList.toggle("pair", !!me && lead >= 0);
   $("mypace").hidden = !me || !list.length;
-  const card = me && lead >= 0 ? { head: `${top.name}, 내가 걸어도 되는 거리`, big: km[lead] >= 10 ? "10km" : `${down(km[lead]).toFixed(1)}km`, note: `제한시간 ${hm(limitOf(top))}, 뛰기 ${me.r.toFixed(1)}km/h · 걷기 ${me.w.toFixed(1)}km/h`, lines: list.map((r, i) => i === lead ? "" : `${r.name} ${far(km[i])}`).filter(Boolean) }
+  const card = me && lead >= 0 ? { head: `${top.name}, 내가 걸어도 되는 거리`, big: span(top, me).replace("다 걸어도 완주", "10km 전부"), note: `${TIRED}% 느려질 때부터 지치지 않을 때까지. 제한시간 ${hm(limitOf(top))}`, lines: list.map((r, i) => i === lead ? "" : `${r.name} ${span(r, me)}`).filter(Boolean) }
     : { head: "마감 전에 잡은 10km 대회", big: `${got.length}곳`, note: got.length ? "지금 신청되는 대회" : "다음엔 꼭 잡을게요", lines: names };
   drawCard($("card"), { ...card, cites: data.cites });
   $("card").setAttribute("aria-label", `내 배번 그림: ${card.head} ${card.big}. ${card.lines.join(", ")}`);
-  shareText = [me && lead >= 0 ? `첫 10km, 나는 ${list.map((r, i) => `${r.name} ${far(km[i])}`).join(", ")}. 당신은 몇 km까지 걸어도 될까요?` : got.length ? `10km 대회 ${got.length}곳을 마감 전에 잡았어요: ${names.join(", ")}.` : "첫 10km, 몇 km까지 걸어도 될까요?",
+  shareText = [me && lead >= 0 ? `첫 10km, 나는 ${list.map((r, i) => `${r.name} ${span(r, me)}`).join(", ")} 걸어도 완주. 당신은 몇 km까지 걸어도 될까요?` : got.length ? `10km 대회 ${got.length}곳을 마감 전에 잡았어요: ${names.join(", ")}.` : "첫 10km, 몇 km까지 걸어도 될까요?",
     data.walk?.yes && !data.walk.km ? `AI 답변 ${data.total}개 중 ${data.walk.yes}개가 걸어도 된다고 했지만, 몇 km까지인지는 말하지 않았어요.` : ""].filter(Boolean).join("\n");
   const g = group();
   $("aiNote").textContent = g ? (s.borrowed ? `${g.label} 답변 ${g.total}개에는 지금 신청되는 대회가 없어 다른 AI가 댄 대회로 뛰었습니다.` : `${g.label} 답변 ${g.total}개에 나온 대회로 뛰었습니다.`) : `모든 AI 답변 ${data.total}개에 나온 대회로 뛰었습니다.`;
@@ -267,7 +310,7 @@ function finish() {
   }));
   $("beatText").textContent = `10km를 ${hm(GOAL_MIN)}에 뛰는 1분 ${need}번 소리입니다. 한 걸음 ${cm}cm로 계산했습니다. 밖에서 뛸 때 발을 맞춰 보세요.`;
   $("src").replaceChildren("출처: ", link("GenRank.com", data.questionUrl), `, “${data.question}” 답변 ${data.total}개, ${day(data.weeks[0])} 주부터 ${day(data.weeks[1])} 주까지. 접수 상태는 ${day(data.checked)}에 확인했고 바뀔 수 있습니다. 제한시간은 공식 홈페이지에서 확인했고, 찾지 못한 대회는 확인한 곳 중 가장 짧은 ${hm(GOAL_MIN)}으로 계산했습니다. 걸어도 되는 거리는 완주를 보장하지 않습니다.`);
-  $("run").hidden = $("c").hidden = true; $("end").hidden = false; showWalk(list); scrollTo(0, 0); $("title").focus({ preventScroll: true });
+  $("run").hidden = $("c").hidden = true; $("end").hidden = false; showWalk(list); showAi(list); scrollTo(0, 0); $("title").focus({ preventScroll: true });
 }
 
 let shareText = "";

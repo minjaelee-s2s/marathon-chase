@@ -1,5 +1,5 @@
 /* 폭과 높이에 따라 바뀌는 배치. 기본은 390px 휴대폰이고, 첫 HTML에 넣어 화면이 한 번에 자리를 잡게 한다. */
-@media (max-width:359px) { .foot .alt { font-size:14px; } .ev summary { gap:6px; font-size:15px; } .sheet li { grid-template-columns:78px minmax(0,1fr); } .sheet .day b { font-size:37px; } }
+@media (max-width:359px) { #slow b { font-size:19px; } #slow .th,#slow label { padding:0 4px; gap:3px; font-size:14px; } #aiBox table { font-size:13px; } #aiBox :is(th,td) { padding-right:3px; } .foot .alt { font-size:14px; } .ev summary { gap:6px; font-size:15px; } .sheet li { grid-template-columns:78px minmax(0,1fr); } .sheet .day b { font-size:37px; } }
 @media (max-height:700px) {
   .head { padding-top:14px; } .head h1 { font-size:36px; } .head > p { font-size:16px; margin-top:6px; }
   .foot { padding-bottom:8px; } .foot .go { min-height:56px; font-size:25px; } #who { margin-top:6px; } #who legend { font-size:14px; } .pick { column-gap:17px; } .pick span { font-size:20px; } .foot > p { font-size:12px; line-height:1.4; } .foot .alt { min-height:44px; }

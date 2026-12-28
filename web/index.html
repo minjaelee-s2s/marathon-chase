@@ -43,10 +43,13 @@
   <section id="walkBox">
     <h2 id="walkTitle"></h2>
     <p id="walkText"></p>
+    <fieldset id="slow"></fieldset>
     <canvas id="lanes" role="img" aria-label="대회마다 제한시간까지 어디까지 가는지 보여 주는 길"></canvas>
     <label class="pull"><span>10km 중 걷는 거리</span><output id="pullOut" for="pull"></output><input id="pull" type="range" min="0" max="10" step="0.1"></label>
+    <div id="need"></div>
     <p class="src" id="walkSrc"></p>
   </section>
+  <section id="aiBox"><h2 id="aiTitle"></h2><blockquote id="aiSaid"></blockquote><div class="wide"><table><thead><tr><th scope="col">대회</th><th scope="col">공식 제한</th><th scope="col">AI가 말함</th><th scope="col" id="aiMe"></th></tr></thead><tbody id="aiRows"></tbody></table></div><p class="src" id="aiSrc"></p></section>
   <p id="aiNote"></p>
   <ul id="got" class="sheet"></ul>
   <div class="acts"><button class="go" id="again">다시 뛰기</button><canvas id="card" role="img" width="1080" height="1080"></canvas><button class="alt line" id="share">배번 그림 보내기</button></div>

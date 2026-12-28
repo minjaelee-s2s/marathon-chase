@@ -66,9 +66,16 @@ button { font:inherit; border:0; background:none; cursor:pointer; touch-action:m
 #end,.doc { position:relative; background:#fff; min-height:100vh; padding-bottom:48px; display:grid; align-content:start; grid-template-columns:minmax(0,1fr); }
 #end { gap:36px; } .doc { gap:18px; } #end > *,.doc > * { margin-inline:var(--side); }
 #end > header,.doc > .top { margin-inline:0; padding:max(30px,env(safe-area-inset-top)) var(--side) 24px; background:var(--field); color:#fff; }
-#end h1 { font-size:clamp(50px,14.5vw,84px); letter-spacing:-.03em; line-height:1; } #sum { margin-top:10px; font-weight:600; }
+#end h1 { font-size:clamp(50px,14.5vw,84px); letter-spacing:-.03em; line-height:1; } #end h1.pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .pair span { font-size:23px; letter-spacing:0; } .pair > :first-child { grid-column:1 / -1; font-size:28px; } .pair b { display:block; font-weight:400; font-size:clamp(50px,17vw,92px); letter-spacing:-.04em; line-height:1.05; } .pair span:last-child b { color:var(--go); }
+#sum { margin-top:10px; font-weight:600; }
 #mypace { margin-top:20px; border-top:2px solid #fff; padding-top:14px; font-size:15px; } #mypace b { display:block; font-size:34px; color:var(--go); margin-bottom:4px; }
 #end h2,.doc h2 { font-size:28px; } #end section,.doc section { display:grid; gap:8px; grid-template-columns:minmax(0,1fr); }
+/* 느려지는 정도마다 한 줄. 줄을 누르면 아래 그림의 내가 그만큼 느려진다 */
+#slow { border:0; border-top:4px solid var(--ink); margin:10px 0 0; padding:0; min-width:0; } #slow legend { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#slow .th,#slow label { display:grid; align-items:center; gap:6px; padding:0 10px; } #slow .th { min-height:36px; font-size:14px; font-weight:700; } #slow span + span,#slow b { text-align:right; }
+#slow label { position:relative; min-height:50px; border-top:1px solid var(--ink); font-weight:700; cursor:pointer; } #slow b { font:400 23px var(--display); white-space:nowrap; } #slow input { position:absolute; inset:0; opacity:0; margin:0; width:100%; height:100%; cursor:pointer; }
+#slow label:has(:checked) { background:var(--ink); color:#fff; } #slow label:has(:checked) b { color:var(--go); } #slow label:has(:focus-visible) { outline:3px solid var(--hot); outline-offset:2px; }
+#need { margin-top:-8px; background:var(--ink); color:#fff; padding:4px 10px 16px; display:grid; gap:4px 8px; text-align:center; font-size:13px; font-weight:600; } #need p { grid-column:1 / -1; max-width:none; font-size:15px; } #need b { display:block; font:400 24px var(--display); color:var(--go); white-space:nowrap; } #need span { display:block; }
 /* 걷는 거리를 끄는 손잡이: 길 아래 먹색 면에 붙인다 */
 #end > #walkBox { gap:8px; } #lanes { display:block; width:100%; height:440px; margin-top:8px; }
 .pull { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; margin-top:-8px; background:var(--ink); color:#fff; padding:12px 18px 10px; font-family:var(--display); font-size:21px; } .pull output { font-size:32px; color:var(--go); }

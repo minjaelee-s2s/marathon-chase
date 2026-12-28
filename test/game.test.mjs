@@ -68,3 +68,12 @@ test("약하게 흔들리는 걷기도 센다", () => {
   for (let i = 0; i < 1800; i++) { const t = i / 60; if (d.push(9.81 + 1.8 * Math.sin(2 * Math.PI * 1.8 * t), t * 1000)) n++; }
   assert.ok(Math.abs(n * 2 - 108) < 11, String(n * 2));
 });
+
+const { needRun, slower, SLOW } = await import("../docs/game.js");
+test("걷고 싶은 거리에 필요한 속도는 걸어도 되는 거리와 맞고, 느려질수록 걸을 거리가 준다", () => {
+  for (const limit of [90, 100, 120]) for (const w of [4, 5, 5.5]) {
+    for (let x = 0; x < 10; x += .5) { const v = needRun(limit, x, w); if (v === Infinity) assert.ok(x / w * 60 >= limit); else if (v > w + 1e-6) assert.ok(Math.abs(mostWalk(limit, w, v) - x) < 1e-6, `${limit} ${w} ${x} ${v}`); }
+    const km = SLOW.map(p => slower({ w, r: 9 }, p)).map(m => mostWalk(limit, m.w, m.r)); for (let i = 1; i < km.length; i++) assert.ok(km[i] <= km[i - 1]);
+  }
+  assert.equal(needRun(120, 10, 5), 0); assert.equal(needRun(90, 10, 5), Infinity);
+});

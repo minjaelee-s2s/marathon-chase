@@ -68,6 +68,7 @@ def summarize(d, races):
     said = {x["id"]: [[i, t] for i in found[x["id"]] if (t := deadline(ok[i]["response_text"], x, races, d["week_start"]))] for x in races}
     when = [dict(i=i, **t) for i, r in enumerate(ok) if (t := timing(r["response_text"]))]
     limits = {x["id"]: [[i, m] for i in found[x["id"]] if (m := limit(ok[i]["response_text"], x, races))] for x in races if x.get("limit")}
+    said, limits = ({k: v for k, v in x.items() if v} for x in (said, limits))  # 빈 대회는 적지 않는다
     walk = [walking(r["response_text"]) for r in ok]
     return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found, said=said, timing=when, limits=limits, walk=[i for i, (yes, _) in enumerate(walk) if yes], walkKm=[i for i, (_, km) in enumerate(walk) if km], cites=[sources(r.get("citations"), races) for r in ok]), slugs
 

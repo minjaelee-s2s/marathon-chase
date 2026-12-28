@@ -18,6 +18,14 @@ export function mostWalk(limit, walk, run) {
   return (h - 10 / run) / (1 / walk - 1 / run);
 }
 export const down = km => Math.floor(km * 10 + 1e-9) / 10; // 넉넉하게 말하지 않도록 내린다
+// 걷고 싶은 거리(km)를 정했을 때 나머지를 뛰어야 하는 시속. 걷기만으로 제한시간을 넘기면 Infinity
+export function needRun(limit, km, walk) {
+  const h = limit / 60 - km / walk;
+  return km >= 10 ? (h >= -1e-9 ? 0 : Infinity) : h > 0 ? (10 - km) / h : Infinity;
+}
+// 30초 속도로는 지치는 정도를 알 수 없어, 10km 평균이 이만큼(%) 느려질 때를 모두 보여 준다
+export const SLOW = [0, 5, 10, 15];
+export const slower = (me, pct) => ({ ...me, w: me.w * (1 - pct / 100), r: me.r * (1 - pct / 100) });
 // 뒤쪽 walk km를 걷기로 했을 때 출발 뒤 t분에 있는 곳(km)
 export function whereAt(t, walk, me) {
   const h = t / 60, run = 10 - walk;
