@@ -5,6 +5,7 @@ import { DISPLAY, drawCard, status } from "./scene.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const lines = (id, ...t) => $(id).replaceChildren(...t.filter(Boolean).map(x => el("span", x)));
 const link = (text, href) => { const a = el("a", text); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; };
 const day = iso => { const [, m, d] = iso.slice(0, 10).split("-").map(Number); return `${m}월 ${d}일`; };
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -68,9 +69,9 @@ function intro() {
   const g = group();
   const n = s.open.length;
   const go = !n ? "지금 접수 중인 대회는 없습니다." : s.borrowed ? `이 AI가 댄 대회 중 지금 신청되는 곳은 없어, 다른 AI가 댄 ${n}곳의 버스가 옵니다.` : `지금 신청되는 곳은 ${n}곳입니다.`;
-  // 고른 AI가 걸어도 된다고 한 횟수로 거울 속 문장을 바꾼다
-  if ($("fact")) { $("fact").firstChild.textContent = g && !g.walk ? `${g.label} 답변 ${g.total}개에는 걸어도 된다는 말이 없습니다.` : `${g ? g.label : "AI"} 답변 ${g ? g.total : data.total}개 중 ${g ? g.walk : data.walk.yes}개가 걸어도 된다고 했습니다.`; $("fact").children[1].textContent = `${g ? "모든 AI에서 " : ""}몇 km까지인지 말한 답은 ${data.walk.km}개`; }
-  $("aiLine").textContent = `${g ? g.label : "AI"} 답변 ${g ? g.total : data.total}개 중 ${(g ? g.late : data.late) || "접수일이 지난 대회를 댄 답은 없습니다"}${(g ? g.late : data.late) ? "개가 접수일이 지난 대회를 댔습니다" : ""}. ${go}`;
+  const who = g ? g.label : "AI", sum = g ? g.total : data.total, yes = g ? g.walk : data.walk.yes, late = g ? g.late : data.late;
+  lines("aiLine", yes ? `${who} 답변 ${sum}개 중 ${yes}개가 걸어도 된다고 했습니다.` : `${who} 답변 ${sum}개에는 걸어도 된다는 말이 없습니다.`, `${g ? "모든 AI에서 " : ""}몇 km까지인지 말한 답은 ${data.walk.km}개였습니다.`, late ? `${sum}개 중 ${late}개는 접수일이 지난 대회를 댔습니다.` : "접수일이 지난 대회를 댄 답은 없습니다.", go);
+  $("aiLine").append("출처: ", link("GenRank.com", data.questionUrl), `, ${day(data.weeks[0])}~${day(data.weeks[1])} 주 측정`);
   $("go").disabled = $("goShow").disabled = $("goType").disabled = $("goTap").disabled = $("goOut").disabled = !n; $("who").hidden = false;
   const old = Math.floor((Date.now() - Date.parse(data.weeks[1] + "T00:00:00+09:00")) / 864e5) >= 14;
   notice(!n ? "다음 접수를 기다리는 대회를 아래 목록에서 보세요."
@@ -202,7 +203,6 @@ function span(r, who) {
   const a = kmOf(r, who, TIRED), b = kmOf(r, who, 0);
   return b < 0 ? "다 뛰어도 늦음" : a >= 10 ? "다 걸어도 완주" : a < 0 ? b >= 10 ? "늦음~전부" : `최대 ${short(b)}` : b >= 10 ? `${short(a)}~전부` : down(a) === down(b) ? short(b) : `${down(a).toFixed(1)}~${short(b)}`;
 }
-const lines = (id, ...t) => $(id).replaceChildren(...t.filter(Boolean).map(x => el("span", x)));
 const each = r => { const m = limitOf(r) / 10, sec = Math.round(m % 1 * 60); return `걷기 포함 1km 평균 ${Math.floor(m)}분${sec ? ` ${sec}초` : ""} 안에 가야 합니다.`; };
 // 걸어도 되는 거리를 넘지 않게 나눈다. 1km 뛸 때마다 걷는 거리는 내린다
 const mix = km => { const w = km < 10 ? down(km / (10 - km)) : 0; return km >= 10 ? "계산상 뛰지 않아도 제한시간 안입니다." : w > 3 ? `${(10 - down(km)).toFixed(1)}km만 뛰면 되는 거리입니다.` : w ? `대략 1km 뛰고 ${w}km 걷는 정도입니다.` : "거의 다 뛰어야 하는 거리입니다."; };
@@ -292,7 +292,7 @@ function finish(show) {
   $("card").hidden = $("share").hidden = ex; $("typeBox").hidden = true; $("again").textContent = mode === "tap" ? "다시 하기" : me && !ex ? "30초 다시 측정하기" : "30초 측정하기";
   const card = ok ? { head: `${top.name}, 내가 걸어도 되는 거리`, big: span(top, me).replace("다 걸어도 완주", "10km 전부"), note: `${TIRED}% 느려질 때부터 지치지 않을 때까지. 제한시간 ${hm(limitOf(top))}`, lines: list.map((r, i) => r === top ? "" : `${r.name} ${span(r, me)}`).filter(Boolean) }
     : { head: "제한시간 버스를 따돌린 10km 대회", big: `${got.length}곳`, note: got.length ? "지금 신청되는 대회" : "다음엔 꼭 따돌릴게요", lines: names };
-  drawCard($("card"), { ...card, cites: data.cites });
+  drawCard($("card"), { ...card, name: data.name, cites: data.cites });
   $("card").setAttribute("aria-label", `내 배번 그림: ${card.head} ${card.big}. ${card.lines.join(", ")}`);
   shareText = [ok ? `첫 10km, 나는 ${list.map((r, i) => `${r.name} ${span(r, me)}`).join(", ")} 걸어도 완주. 당신은 몇 km까지 걸어도 될까요?` : got.length ? `10km 대회 ${got.length}곳의 제한시간 버스를 따돌렸어요: ${names.join(", ")}.` : "첫 10km, 몇 km까지 걸어도 될까요?",
     data.walk?.yes && !data.walk.km ? `AI 답변 ${data.total}개 중 ${data.walk.yes}개가 걸어도 된다고 했지만, 몇 km까지인지는 말하지 않았어요.` : ""].filter(Boolean).join("\n");
@@ -343,8 +343,8 @@ $("share").onclick = async () => {
   const url = new URL("./", location.href).href, text = shareText;
   try {
     const blob = await new Promise(ok => $("card").toBlob(ok, "image/png")), files = [new File([blob], "marathon-chase.png", { type: "image/png" })];
-    if (navigator.canShare?.({ files })) await navigator.share({ files, title: "접수 마감 추격전", text: `${text}\n${url}` });
-    else if (navigator.share) await navigator.share({ title: "접수 마감 추격전", text, url });
+    if (navigator.canShare?.({ files })) await navigator.share({ files, title: data.name, text: `${text}\n${url}` });
+    else if (navigator.share) await navigator.share({ title: data.name, text, url });
     else { await navigator.clipboard.writeText(`${text}\n${url}`); $("share").textContent = "복사했습니다"; }
   } catch (e) { if (e.name !== "AbortError") $("share").textContent = "보내지 못했습니다. 주소를 직접 복사하세요"; }
 };

@@ -16,6 +16,7 @@ info = json.loads((ROOT / "data/races.json").read_text(encoding="utf-8"))
 questions = json.loads((ROOT / "data/answers.json").read_text(encoding="utf-8"))["questions"]
 for w in (w for q in questions for w in q["weeks"].values()):
     w["found"] = defaultdict(list, w["found"])  # 이름이 안 나온 대회는 적혀 있지 않다
+NAME = "걸어도 완주"  # 작품 이름. 화면, 공유 글, 배번 그림이 모두 이 값을 쓴다
 ans = questions[0]  # 추격에 쓰는 질문
 update = json.loads((ROOT / "data/update.json").read_text(encoding="utf-8"))
 races, weeks = info["races"], ans["weeks"]
@@ -276,11 +277,11 @@ asked = f'AI 답변 {total}개 중 <a href="limit/">{walk_n}개</a>가 걸어도
 # 제한시간을 확인한 대회 가운데 AI가 가장 많이 답한 곳이 제한시간도 가장 짧은지 본다
 star = max(timed, key=lambda r: r["answers"], default=None)
 tight = bool(star) and star["limit"] == timed[0]["limit"] < timed[-1]["limit"] and sum(r["answers"] == star["answers"] for r in timed) == 1
-leadline = "30초 걷고 30초 뛰면 AI가 추천한 10km 대회마다 걸어도 되는 거리가 나옵니다."
-FACT = f'<a id="fact" href="limit/"><span>AI 답변 {total}개 중 {walk_n}개가 걸어도 된다고 했습니다.</span><b>몇 km까지인지 말한 답은 {km_n}개</b><small>출처: GenRank.com, {day(W[0])}~{day(W[-1])} 주</small></a>' if walk_n else ""
+leadline = "30초 걷고 30초 뛰면 AI가 추천한 10km 대회 중 지금 신청되는 곳마다 걸어도 되는 거리가 나옵니다."
+FACT = f'<a id="fact" href="limit/">AI 답변 {total}개 중 몇 km까지인지 말한 답은 <b>{km_n}개</b></a>' if walk_n else ""
 now = [r for r in timed if r["state"] in ("open", "extra")][:3]
-SAMPLE = ('<div id="sample"><p>시속 5km로 걷고 8km로 뛰면 걸어도 되는 거리</p><div>' + "".join(
-    f'<a class="l{now.index(r) if r in now else 0}" href="race/{r["id"]}/" data-race="{r["id"]}"{"" if r in now else " hidden"}><span>{h(r["short"][0])}</span>제한 {hm(r["limit"])}<b>{ahead(r["limit"])}</b>AI 답변 {r["answers"]}개</a>' for r in timed if r in now or r["state"] == "notyet") + "</div></div>") if now else ""  # 곧 열리는 대회는 숨겨 두고, 접수가 열리면 app.js가 보여 준다
+SAMPLE = ('<div id="sample"><h2>미리 보는 걸어도 되는 거리</h2><p>시속 5km로 걷고 시속 8km로 뛸 때 예시입니다.</p><div>' + "".join(
+    f'<a class="l{now.index(r) if r in now else 0}" href="race/{r["id"]}/" data-race="{r["id"]}"{"" if r in now else " hidden"}><span>{h(r["short"][0])}</span>제한 {hm(r["limit"])}<b>{ahead(r["limit"])}</b>AI 답변 {r["answers"]}개</a>' for r in timed if r in now or r["state"] == "notyet") + "</div><p>10% 느려질 때부터 안 느려질 때까지의 범위입니다.</p></div>") if now else ""  # 곧 열리는 대회는 숨겨 두고, 접수가 열리면 app.js가 보여 준다
 
 
 def verdict():
@@ -317,7 +318,7 @@ def dots():
 
 
 home = (ROOT / "web/index.html").read_text(encoding="utf-8")
-home = (home.replace("{{feed}}", FEED).replace("{{races}}", str(len(races))).replace("{{open}}", str(open_n)).replace("{{total}}", str(total)).replace("{{lead}}", leadline).replace("{{sample}}", SAMPLE).replace("{{fact}}", FACT).replace("{{week}}", day(W[-1]))
+home = (home.replace("{{feed}}", FEED).replace("{{races}}", str(len(races))).replace("{{open}}", str(open_n)).replace("{{total}}", str(total)).replace("{{lead}}", leadline).replace("{{sample}}", SAMPLE).replace("{{fact}}", FACT).replace("{{name}}", NAME)
         .replace("{{board}}", verdict() + (f"""<h2 class="big">AI가 인용한 {pages_n}쪽 중 대회 홈페이지는 {home_n}쪽</h2>
 <p class="lede">접수일은 대회 홈페이지에 적혀 있습니다. 그런데 AI가 대회 이름을 댄 <b>{named}번</b> 중 그 대회 홈페이지를 인용한 것은 <b>{looked}번</b>입니다.</p>
 <p class="src">출처: <a href="{Q_URL}">GenRank.com 질문 원문</a>, 질문 두 개의 답변 {everything}개, 측정 주는 {SPAN}. <a href="sources/">대회별로 보기</a></p>
@@ -342,12 +343,12 @@ if DOCS.exists():
 DOCS.mkdir(exist_ok=True)
 (DOCS / ".nojekyll").touch()
 keys = ("id", "name", "short", "date", "state", "start", "deadline", "closed", "note", "official", "answers", "late", "by", "lateBy", "genrank", "said", "limit", "limitUrl", "named", "told")
-data = dict(checked=info["checked"], update=update, groups=groups, late=len(late_answers), usual=USUAL, question=ans["question"], cites=dict(n=pages_n, home=home_n, blog=blog_n) if pages_n else None, everything=everything, walk=dict(yes=walk_n, km=km_n) | (dict(quote=info["walkQuote"]) if info.get("walkQuote", {}).get("week", "") in W else {}), questionUrl=Q_URL, total=total, weeks=[W[0], W[-1]],
+data = dict(name=NAME, checked=info["checked"], update=update, groups=groups, late=len(late_answers), usual=USUAL, question=ans["question"], cites=dict(n=pages_n, home=home_n, blog=blog_n) if pages_n else None, everything=everything, walk=dict(yes=walk_n, km=km_n) | (dict(quote=info["walkQuote"]) if info.get("walkQuote", {}).get("week", "") in W else {}), questionUrl=Q_URL, total=total, weeks=[W[0], W[-1]],
             races=[{k: r[k] for k in keys if r.get(k) is not None and (k != "note" or r["state"] != "closed")} | {"said": said(r) if r.get("deadline") else "", "by": {g: n for g, n in r["by"].items() if n}, "lateBy": {g: n for g, n in r["lateBy"].items() if n}}
                    | ({"why": [x for i, x in enumerate(r["why"]) if x["g"] not in [y["g"] for y in r["why"][:i]]]} if r.get("why") and r["state"] in ("open", "extra") else {}) for r in races])
 (DOCS / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 (DOCS / "index.html").write_text(page(
-    "", "접수 마감 추격전: AI는 걸어도 된다는데, 10km 중 몇 km까지?",
+    "", f"{NAME}: 첫 10km, 몇 km까지 걸어도 될까?",
     (f"AI 답변 {total}개 중 {walk_n}개가 걸어도 된다고 했지만 몇 km인지 말한 답은 {km_n}개였습니다. " if walk_n else "") + f"30초 걷고 30초 뛰면 대회마다 몇 km까지 걸어도 되는지 알려 줍니다. 지금 신청되는 10km 대회 {open_n}곳의 제한시간에 맞춰 버스가 쫓아옵니다.",
     home, "home"), encoding="utf-8")
 
@@ -421,7 +422,7 @@ for r in races:
     looks = f' 두 질문에서 이 대회 이름이 나온 답변 {r["named"]}개 중 공식 홈페이지를 인용한 답변은 <a href="../../sources/">{r["looked"]}개</a>입니다.' if r["official"] and r["named"] else ""
     when = f'<p class="when">{full(r["date"])} 대회</p>' if r.get("date") else ""
     body = f"""<main class="doc">
-<header class="top"><p class="crumb"><a href="../../">접수 마감 추격전</a></p>
+<header class="top"><p class="crumb"><a href="../../">{NAME}</a></p>
 <h1 class="big">{h(r["name"])}</h1>
 <p class="stateline">{state(r)}</p>
 {when}</header>
@@ -439,7 +440,7 @@ for r in races:
     desc = {"closed": f"{r['name']} 접수일은 {full(r.get('closed') or '2026-01-01')}에 지났습니다.", "extra": f"{r['name']}은 추가 접수 중입니다.",
             "open": f"{r['name']} 접수는 {full(r.get('deadline') or '2026-01-01')}까지입니다."}.get(r["state"], f"{r['name']}: {r['note']}")
     (d / "index.html").write_text(page(
-        f"race/{r['id']}/", f"{r['name']} 접수 상태: {LABEL[r['state']]} | 접수 마감 추격전",
+        f"race/{r['id']}/", f"{r['name']} 접수 상태: {LABEL[r['state']]} | {NAME}",
         f"{desc} 최근 9주 AI 답변 {total}개 중 {r['answers']}개에 나왔습니다.",
         body, r["id"], 2), encoding="utf-8")
 
@@ -454,7 +455,7 @@ def told_rows(rows):
     return "".join(f'<li><p>“{h(t["text"])}”</p><p class="src"><a href="{GR}/q/{t["q"]}">{h(t["who"])}, {day(t["week"])} 주 답변</a></p></li>' for t in sorted(rows, key=lambda t: t["week"], reverse=True)[:3])
 
 
-TOP = '<header class="top"><p class="crumb"><a href="{up}">접수 마감 추격전</a></p><h1 class="big">{title}</h1></header>'
+TOP = '<header class="top"><p class="crumb"><a href="{up}">' + NAME + '</a></p><h1 class="big">{title}</h1></header>'
 def dates(g):
     """월과 일이 줄 끝에서 갈라지지 않게 날짜마다 묶는다."""
     one = lambda x: f'<span class="d">{x}</span>'
@@ -521,7 +522,7 @@ if pages_n:
 </main>""", "sources", 1)
 
 lists = [("지금 신청할 수 있는 대회", ("open", "extra")), ("이미 접수일이 지난 대회", ("closed",)), ("다음 접수를 기다리는 대회", ("notyet",)), ("공식 확인을 못 한 대회", ("unverified",))]
-write("c/sports-events/", f"스포츠 이벤트: 10km 마라톤 {len(races)}곳의 접수 상태 | 접수 마감 추격전",
+write("c/sports-events/", f"스포츠 이벤트: 10km 마라톤 {len(races)}곳의 접수 상태 | {NAME}",
       f"GenRank 스포츠 이벤트 카테고리에서 AI가 답한 10km 마라톤 {len(races)}곳을 접수 상태로 나눴습니다. 지금 신청되는 곳은 {', '.join(r['name'] for r in races if r['state'] in ('open', 'extra')) or '없습니다'}.",
       f"""<main class="doc">{TOP.format(up="../../", title="스포츠 이벤트: 10km 마라톤 접수 상태")}
 <p class="lede">AI가 답한 대회 {len(races)}곳 중 지금 신청되는 곳은 <b>{open_n}곳</b>입니다.</p>
@@ -561,7 +562,7 @@ if told:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     (ROOT / "README.md").write_text(re.sub(r"(<!-- 사실 표 시작 -->\n).*?(<!-- 사실 표 끝 -->)", lambda m: m[1] + facts + m[2], text, flags=re.S), encoding="utf-8")
 
-(DOCS / "404.html").write_text(page("404.html", "없는 주소입니다 | 접수 마감 추격전", "주소가 바뀌었거나 없는 페이지입니다. 처음 화면에서 대회를 다시 고르세요.",
+(DOCS / "404.html").write_text(page("404.html", f"없는 주소입니다 | {NAME}", "주소가 바뀌었거나 없는 페이지입니다. 처음 화면에서 대회를 다시 고르세요.",
     f'<main class="doc"><header class="top"><h1 class="big">없는 주소입니다</h1></header><p class="lede">주소가 바뀌었거나 없는 페이지입니다.</p><p><a class="go link" href="{SITE}/">처음으로 가기</a></p></main>', "home")
     .replace('href="style.css"', f'href="{SITE}/style.css"').replace('href="icon.svg"', f'href="{SITE}/icon.svg"'), encoding="utf-8")
 (DOCS / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")

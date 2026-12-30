@@ -46,7 +46,7 @@ export class Scene {
 }
 
 // 보내기 좋은 결과 그림: 달리기 배번 한 장. 안전핀 구멍, 초록 머리띠, 가운데 큰 답
-export function drawCard(cv, { head, big, note, lines, cites }) {
+export function drawCard(cv, { name, head, big, note, lines, cites }) {
   const W = cv.width = 1080, H = cv.height = 1080, g = cv.getContext("2d");
   const fit = (text, x, y, max, room, color, font = DISPLAY, weight = 400) => { let f = max; g.font = `${weight} ${f}px ${font}`; const w = g.measureText(text).width; if (w > room) { f *= room / w; g.font = `${weight} ${f}px ${font}`; } g.fillStyle = color; g.fillText(text, x, y); };
   g.fillStyle = LIME; g.fillRect(0, 0, W, H);
@@ -55,7 +55,7 @@ export function drawCard(cv, { head, big, note, lines, cites }) {
   g.fillStyle = "#fff"; g.fillRect(x, y, w, h); g.fillStyle = FIELD; g.fillRect(x, y, w, 170); g.fillStyle = GO; g.fillRect(x, y + h - 120, w, 120);
   for (const px of [x + 34, x + w - 34]) for (const py of [y + 34, y + h - 34]) { g.fillStyle = INK; g.beginPath(); g.arc(px, py, 11, 0, 7); g.fill(); }
   g.textAlign = "center"; g.textBaseline = "middle";
-  fit("접수 마감 추격전", W / 2, y + 90, 100, w - 150, "#fff");
+  fit(name, W / 2, y + 90, 100, w - 150, "#fff");
   fit(head, W / 2, y + 235, 46, w - 100, INK, TEXT, 700);
   fit(big, W / 2, y + 370, 240, w - 90, INK);
   fit(note, W / 2, y + 515, 40, w - 100, INK, TEXT, 700);

@@ -86,7 +86,7 @@
  "short": ["초코런", "10km"],
  "date": null,
  "state": "unverified",
- "note": "공식 홈페이지에서 접수 기간을 확인하지 못해 추격 대상에서 뺐습니다.",
+ "note": "공식 홈페이지에서 접수 기간을 확인하지 못해 계산에서 뺐습니다.",
  "official": null,
  "match": "초코런",
  "text": "초코런"},

@@ -25,15 +25,15 @@ button { font:inherit; border:0; background:none; cursor:pointer; touch-action:m
 /* 거울이 남는 높이를 채워, 버스와 시작 버튼이 한 화면에 들어온다 */
 .head { display:flex; flex-direction:column; height:calc(100vh - 136px); height:calc(100svh - 136px); min-height:560px; padding:max(14px,env(safe-area-inset-top)) max(16px,calc(50vw - 230px)) 10px; }
 .head h1 { font-size:20px; color:#cfdcd4; } #alarm { font:400 clamp(34px,10.4vw,46px)/1.1 var(--display); letter-spacing:-.02em; margin:4px 0 6px; } #lead { font-size:16px; line-height:1.42; font-weight:600; }
-#mirror { position:relative; flex:1 1 0; min-height:200px; margin-top:10px; } #c { display:block; width:100%; height:100%; } #fact { position:absolute; left:0; right:0; top:14px; width:calc(100% - 28px); max-width:440px; margin:auto; padding:9px 12px; background:#fff; color:var(--ink); text-decoration:none; font-size:15px; line-height:1.35; } #fact b { display:block; font-size:25px; color:var(--hot); } #fact small { font-size:12px; font-weight:600; }
+#mirror { position:relative; flex:1 1 0; min-height:200px; margin-top:10px; } #c { display:block; width:100%; height:100%; } #fact { align-self:flex-start; min-height:44px; padding:10px 0; margin-bottom:-6px; font-size:16px; line-height:1.42; font-weight:600; text-underline-offset:4px; } #fact b { color:var(--go); }
 #run #c { position:absolute; inset:0; z-index:-1; }
-.foot { display:grid; padding:0 max(22px,calc(50vw - 230px)) max(16px,env(safe-area-inset-bottom)); }
+.foot { display:grid; grid-template-columns:minmax(0,1fr); padding:0 max(22px,calc(50vw - 230px)) max(16px,env(safe-area-inset-bottom)); }
 .foot .go { margin-inline:calc(-1*max(22px,50vw - 230px)); min-height:72px; font-size:30px; }
 #typeBox { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:10px 0 14px; font-weight:700; } #typeBox[hidden] { display:none; }
 #typeBox input { width:84px; min-height:48px; border:0; padding:0 8px; background:#fff; color:var(--ink); font:400 26px var(--display); border-radius:0; } #typeBox button { min-height:48px; padding:0 18px; background:var(--go); color:var(--ink); font:400 22px var(--display); } #typeBox p { flex-basis:100%; font-size:15px; } #typeBox p:empty { display:none; } 
 .foot > p { font-size:14px; line-height:1.5; color:#d5e0d9; }
 #who { border:0; padding:0; min-width:0; }
-#who { margin-top:14px; } #who legend { padding:0; font-size:15px; font-weight:600; color:#d5e0d9; }
+#who { margin-top:26px; } #who legend { padding:0; font:400 25px var(--display); }
 .pick { display:flex; flex-wrap:wrap; column-gap:20px; }
 .pick label { position:relative; display:block; }
 .pick input { position:absolute; inset:0 -7px; width:calc(100% + 14px); height:100%; margin:0; opacity:0; cursor:pointer; }
@@ -42,13 +42,13 @@ button { font:inherit; border:0; background:none; cursor:pointer; touch-action:m
 .pick input:focus-visible + span { outline:3px solid #fff; outline-offset:2px; }
 .foot .two { justify-items:start; }
 .foot .alt { font-size:16px; padding:0; }
-#aiLine { font-size:15px; line-height:1.4; font-weight:600; min-height:2.8em; }
+#aiLine { font-size:15px; line-height:1.5; font-weight:600; }
 #notice { margin-top:14px; font-size:16px; font-weight:700; color:var(--go); margin-bottom:10px; } #retry { justify-self:start; margin-bottom:10px; }
 #saved { margin-top:14px; } #saved strong { font-size:15px; }
 #saved a { display:flex; justify-content:space-between; align-items:center; min-height:46px; text-decoration:none; border-top:2px solid #fff; } #saved a:last-child { border-bottom:2px solid #fff; }
 #saved b { font-size:23px; color:var(--go); } #saved b.over { color:#fff; } #saved a:nth-of-type(n+3) { display:none; }
 /* 예시 답: 거울 속 버스와 같은 차례, 같은 색으로 놓는다 */
-#sample { margin-top:8px; } #sample p { font-size:13px; font-weight:600; color:#cfdcd4; } #sample div { display:flex; gap:10px; }
+.foot h2 { margin-top:26px; font-size:25px; } .foot .two p { font-size:14px; line-height:1.4; } .foot > p:last-child { margin-top:22px; } #sample p { font-size:14px; color:#d5e0d9; margin:4px 0; } #sample div { display:flex; gap:10px; }
 #sample a { flex:1; padding-top:5px; text-decoration:none; font-size:13px; line-height:1.3; white-space:nowrap; } #sample span,#sample b { display:block; font:400 21px/1.15 var(--display); } #sample b { font-size:24px; }
 #sample .l0 span,.l0 b { color:#ff7a45; } #sample .l1 span,.l1 b { color:var(--go); } #sample .l2 span,.l2 b { color:#5bb8e6; }
 

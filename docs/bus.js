@@ -26,7 +26,7 @@ export class Mirror {
       if (!this.calm) for (const b of this.buses) this.glare(b);
     } else this.flat(dist);
     if (talk?.why?.length) this.talk(talk, top);
-    if (!full) { g.fillStyle = "#dfe8e2"; g.fillRect(0, H - 32, W, 32); this.label("거울 속 버스는 보이는 것보다 가까이 있습니다", W / 2, H - 18, 15, INK, W - 60); }
+    if (!full) { g.fillStyle = "#dfe8e2"; g.fillRect(0, H - 32, W, 32); this.label("재는 동안 대회 제한시간 속도의 버스가 뒤에서 쫓아옵니다", W / 2, H - 18, 15, INK, W - 60); }
     g.restore();
     if (!full) { g.lineWidth = 6; g.strokeStyle = "#dfe8e2"; g.beginPath(); g.roundRect(3, 3, W - 6, H - 6, round); g.stroke(); }
   }

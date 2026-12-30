@@ -1,4 +1,4 @@
-# 접수 마감 추격전
+# 걸어도 완주
 
 첫 10km 마라톤을 고르는 사람이 신청하기 직전에 쓰는 서비스다. 휴대폰이 뒷거울이 되고, AI가 추천한 대회의 **제한시간에 딱 맞춰 달리는 버스**가 뒤에서 쫓아온다. 30초 걷고 30초 뛰면, AI가 추천한 대회 중 지금 신청되는 곳마다 **몇 km까지 걸어도 제한시간 안에 들어오는지** 지치지 않을 때와 느려질 때로 나눠 알려 준다. GenRank.com API로 받은 AI 답변을 대회 공식 홈페이지의 접수일·제한시간과 맞대어 만든다.
 
@@ -88,4 +88,4 @@ AI 답변 126개에 달린 인용 655개 중 대회 공식 홈페이지는 30개
 
 ## 만든 방법
 
-소재와 방향(마라톤, 흔들림, 뛰어야만 알 수 있는 결과)은 만든 사람이 정했다. 조사, 코드, 그림, 문구, 시험은 Claude Code(Claude Opus 5.6)로 만들었다. 공고 정리에 Codex, 디자인 의견에 Gemini와 Codex, 결과 화면의 순서와 글 제안에 Gemini를 썼다. 장면은 [three.js](https://threejs.org/)(MIT)로 그린다. 글꼴은 [Do Hyeon](https://fonts.google.com/specimen/Do+Hyeon)(SIL Open Font License), 배번 그림의 참고는 [1972년 뮌헨 올림픽 달리기 포스터](https://www.sfmoma.org/artwork/2009.5/), 입체 표현의 참고는 인스타그램 릴스 [1](https://www.instagram.com/p/DhiZmLYRT9M/), [2](https://www.instagram.com/p/DhhhdGBIOqr/), [3](https://www.instagram.com/p/DheT3Atqaby/)이다.
+소재와 방향(마라톤, 흔들림, 뛰어야만 알 수 있는 결과)은 만든 사람이 정했다. 조사, 코드, 그림, 문구, 시험은 Claude Code(Claude Opus 5.6)로 만들었다. 공고 정리에 Codex, 디자인 의견에 Gemini와 Codex, 첫 화면과 결과 화면의 순서와 글 제안에 Gemini를 썼다. 장면은 [three.js](https://threejs.org/)(MIT)로 그린다. 글꼴은 [Do Hyeon](https://fonts.google.com/specimen/Do+Hyeon)(SIL Open Font License), 배번 그림의 참고는 [1972년 뮌헨 올림픽 달리기 포스터](https://www.sfmoma.org/artwork/2009.5/), 입체 표현의 참고는 인스타그램 릴스 [1](https://www.instagram.com/p/DhiZmLYRT9M/), [2](https://www.instagram.com/p/DhhhdGBIOqr/), [3](https://www.instagram.com/p/DheT3Atqaby/)이다.
