@@ -20,7 +20,6 @@ jobs:
           python3 api/genrank.py
           git diff --quiet -- data && [ -z "$(git ls-files -o --exclude-standard data)" ] && exit 0
           python3 tools/build.py
-          CHROME=google-chrome node tools/shoot.mjs
           node --test test/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

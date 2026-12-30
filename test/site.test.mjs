@@ -6,6 +6,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, sta
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { down, mostWalk } from "../docs/game.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), ".."), docs = join(root, "docs");
 const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return [".git", "__pycache__", "node_modules"].includes(f) ? [] : statSync(p).isDirectory() ? walk(p) : [p]; });
@@ -35,8 +36,8 @@ test("사이트맵이 모든 페이지를 담는다", () => {
 test("저장소 어디에도 API 키가 없다", () => {
   for (const f of walk(root)) assert.ok(!/grk_[A-Za-z0-9]{20,}/.test(readFileSync(f, "latin1")), f);
 });
-test("화면 코드에 그라데이션과 흐림 효과가 없다", () => {
-  for (const f of ["style.css", "scene.js", "crowd.js", "walk.js", "app.js"]) assert.ok(!/gradient|backdrop-filter|blur\(/i.test(readFileSync(join(docs, f), "utf8")), f);
+test("화면 배치에 그라데이션과 흐림 효과가 없다", () => {
+  for (const f of ["style.css", "scene.js", "walk.js", "app.js"]) assert.ok(!/gradient|backdrop-filter|blur\(/i.test(readFileSync(join(docs, f), "utf8")), f);
 });
 test("AI 답변에서 접수 시기와 마감일을 뽑는 규칙", () => {
   assert.equal(execFileSync("python3", [join(root, "test/extract_check.py")], { encoding: "utf8" }).trim(), "ok");
@@ -63,13 +64,13 @@ test("접수 시기를 말한 답이 없거나 다른 시기가 가장 많아져
 test("오탈자: 받침 있는 날짜 뒤에 였습니다를 붙이지 않는다", () => { for (const { f, t } of pages) assert.ok(!/일였습니다/.test(t), f); });
 test("인용한 페이지 수가 화면·설명서·자료에서 같다", () => {
   const { questions } = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")), all = questions.flatMap(q => Object.values(q.weeks).flatMap(w => { assert.equal(w.cites.length, w.models.length); return w.cites; }));
-  const [n, home] = ["n", "home"].map(k => all.reduce((s, c) => s + c[k], 0));
+  const [n, home] = ["n", "home"].map(k => all.reduce((s, c) => s + (c[k] ?? 0), 0));
   for (const f of ["docs/index.html", "docs/sources/index.html"]) { const t = readFileSync(join(root, f), "utf8"); assert.ok(t.replace(/<[^>]+>/g, "").includes(`${n}쪽 중 대회 홈페이지는 ${home}쪽`)); assert.equal([...t.matchAll(/<path class="[a-z]+" d="([^"]+)"/g)].flatMap(([, d]) => [...d.matchAll(/h(\d+)v(\d+)h-/g)]).reduce((s, [, w, h]) => s + w * h, 0), n); }
   assert.ok(readFileSync(join(root, "README.md"), "utf8").includes(`인용 ${n}개 중 대회 공식 홈페이지는 ${home}개`));
 });
 test("걸어도 된다는 답과 제한시간 횟수가 화면·설명서·자료에서 같다", () => {
   const { questions } = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")), { races } = JSON.parse(readFileSync(join(root, "data/races.json"), "utf8")), timed = races.filter(r => r.limit);
-  const yes = Object.values(questions[0].weeks).reduce((s, w) => s + w.walk.length, 0), named = questions.flatMap(q => Object.values(q.weeks)).reduce((s, w) => s + timed.reduce((n, r) => n + w.found[r.id].length, 0), 0);
+  const yes = Object.values(questions[0].weeks).reduce((s, w) => s + w.walk.length, 0), named = questions.flatMap(q => Object.values(q.weeks)).reduce((s, w) => s + timed.reduce((n, r) => n + (w.found[r.id]?.length ?? 0), 0), 0);
   const text = f => readFileSync(join(root, f), "utf8").replace(/<[^>]+>/g, "");
   assert.ok(text("docs/index.html").includes(`중 ${yes}개가 걸어도 된다고 했지만`)); assert.ok(text("docs/limit/index.html").includes(`이름이 ${named}번 나왔습니다`)); assert.ok(text("README.md").includes(`이름은 ${named}번 나왔고`));
   for (const r of timed) assert.ok(existsSync(join(docs, "race", r.id, "index.html")) && text(`docs/race/${r.id}/index.html`).includes("몇 km까지 걸어도 되나"), r.id);
@@ -78,4 +79,11 @@ test("API 호출 코드와 경로가 설명서 앞부분에서 바로 보인다"
   const readme = readFileSync(join(root, "README.md"), "utf8"), api = readFileSync(join(root, "api/genrank.py"), "utf8");
   for (const x of ["https://www.genrank.com/api/v2", "/runs", "/questions/{slug}/results"]) { assert.ok(readme.slice(0, 2500).includes(x), x); assert.ok(api.includes(x), x); }
   assert.ok(readme.slice(0, 3500).includes("python3 api/genrank.py")); assert.ok(readme.length < 9000, `README ${readme.length}자`);
+});
+test("예시와 AI 문장이 자료와 같고, 접수가 끝난 대회는 신청되는 예시에 없다", () => {
+  const { questions } = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")), { races } = JSON.parse(readFileSync(join(docs, "data.json"), "utf8")), t = readFileSync(join(docs, "index.html"), "utf8");
+  const real = new Set(questions.flatMap(q => Object.entries(q.weeks).flatMap(([w, v]) => Object.entries(v.why).flatMap(([id, x]) => x.map(([i, s]) => `${id}|${w}|${v.models[i]}|${s}`)))));
+  for (const r of races) for (const x of r.why ?? []) assert.ok(real.has(`${r.id}|${x.week}|${x.who}|${x.text}`), r.id);
+  const shown = [...t.matchAll(/data-race="(\w+)">.*?<b>(.+?)<\/b>/g)]; assert.equal(shown.length, Math.min(3, races.filter(r => r.limit && ["open", "extra"].includes(r.state)).length));
+  for (const [, id, text] of shown) { const l = races.find(r => r.id === id).limit, [a, b] = [.9, 1].map(k => mostWalk(l, 5 * k, 8 * k)); assert.ok(text.includes(b >= 10 ? "전부" : down(b).toFixed(1)) && (a < 0 || text.includes(down(a).toFixed(1))), `${id} ${text}`); }
 });

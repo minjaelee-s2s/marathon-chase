@@ -1,15 +1,17 @@
-<canvas id="c" aria-hidden="true"></canvas>
-
 <main id="intro">
   <div class="head">
-    <h1>접수 마감 <br>추격전</h1>
+    <h1>접수 마감 추격전</h1>
+    <p id="alarm">AI는 걸어도 된다는데,<br>몇 km까지?</p>
     <p id="lead">{{lead}}</p>
-    <div id="saved" hidden></div>
+    <div id="mirror">{{fact}}<canvas id="c" aria-hidden="true"></canvas></div>
+    {{sample}}
   </div>
   <div class="foot">
     <p id="notice" role="status">대회 정보를 불러오는 중입니다.</p>
     <button class="alt" id="retry" hidden>다시 불러오기</button>
     <button class="go" id="go" disabled>30초 걷고 30초 뛰기</button>
+    <button class="alt" id="goShow" disabled>뛰지 않고 예시로 보기</button>
+    <div id="saved" hidden></div>
     <fieldset id="who" hidden>
       <legend>평소 어떤 AI에게 묻나요?</legend>
       <div class="pick" id="ai"></div>
@@ -21,25 +23,27 @@
       <button class="alt" id="stepOpen" aria-expanded="false" aria-controls="stepBox">걸음 길이 70cm</button>
     </div>
     <div id="stepBox" hidden><div class="pick" id="seg" role="group" aria-label="내 한 걸음 길이"></div></div>
-    <p>제자리에서는 걸음 박자로 속도를 추정하고, 밖에서는 위치로 잽니다. 휴대폰을 꼭 쥐고 뛰세요. 움직임과 위치는 저장하거나 보내지 않습니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a>, {{week}} 주까지 측정</p>
+    <p>제자리에서는 걸음 박자로 속도를 추정하고, 밖에서는 위치로 잽니다. 휴대폰을 꼭 쥐고, 밖에서는 주위를 살피세요. 버스는 제한시간으로 만든 그림이고 실제 회수차 운행은 대회마다 다릅니다. 움직임과 위치는 저장하거나 보내지 않습니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a>, {{week}} 주까지 측정</p>
   </div>
 </main>
 
 <section id="run" hidden aria-label="추격 화면">
   <div class="hud">
     <div><b id="left">30</b><span id="unit">초 걷기</span></div>
-    <button id="stop">그만하기</button>
+    <div class="mid"><button id="stop">그만하기</button><button id="mute">소리 끄기</button></div>
     <div><b id="speed">0.0</b><span id="target"></span></div>
   </div>
   <div class="low">
     <p id="say" role="status"></p>
-    <ol id="slots" aria-label="따라잡은 대회"></ol>
+    <ol id="slots" aria-label="버스와의 거리"></ol>
     <button class="go" id="tap" hidden>계속 빠르게 누르기</button>
   </div>
 </section>
 
 <main id="end" hidden>
   <header><h1 id="title" tabindex="-1"></h1><p id="sum"></p><p id="mypace"></p></header>
+  <section id="next"><h2>신청 전에 이렇게 물어보세요</h2><p id="ask"></p><div class="two"><button class="alt line" id="copyAsk">질문 복사하기</button><a class="alt line link" id="askAt" target="_blank" rel="noopener">공식 페이지</a></div><p id="more"></p></section>
+  <section id="aiBox"><h2 id="aiTitle"></h2><blockquote id="aiSaid"></blockquote><p id="aiUsual"></p><div class="wide"><table class="ask"><thead><tr><th scope="col">대회</th><th scope="col">공식 제한</th><th scope="col">시간을 말한 답</th><th scope="col" id="aiMe"></th></tr></thead><tbody id="aiRows"></tbody></table></div><p class="src" id="aiSrc"></p></section>
   <section id="walkBox">
     <h2 id="walkTitle"></h2>
     <p id="walkText"></p>
@@ -49,19 +53,13 @@
     <div id="need"></div>
     <p class="src" id="walkSrc"></p>
   </section>
-  <section id="aiBox"><h2 id="aiTitle"></h2><blockquote id="aiSaid"></blockquote><div class="wide"><table><thead><tr><th scope="col">대회</th><th scope="col">공식 제한</th><th scope="col">AI가 말함</th><th scope="col" id="aiMe"></th></tr></thead><tbody id="aiRows"></tbody></table></div><p class="src" id="aiSrc"></p></section>
   <p id="aiNote"></p>
   <ul id="got" class="sheet"></ul>
   <div class="acts"><button class="go" id="again">다시 뛰기</button><canvas id="card" role="img" width="1080" height="1080"></canvas><button class="alt line" id="share">배번 그림 보내기</button></div>
-  <section id="missBox"><h2>아직 접수 중이지만 놓친 대회</h2><ul id="miss" class="rows"></ul></section>
+  <section id="missBox"><h2>아직 접수 중이지만 버스가 더 빠른 대회</h2><ul id="miss" class="rows"></ul></section>
   {{feed}}
-  <section>
-    <h2>이 박자로 연습하기</h2>
-    <p id="beatText"></p>
-    <button class="alt line" id="beat" aria-pressed="false">박자 소리 켜기</button>
-  </section>
   <section class="sign" id="signBox">
-    <h2>아무리 뛰어도 못 잡는 대회</h2>
+    <h2>버스가 이미 떠난 대회</h2>
     <p>접수일이 지났지만 최근 9주 AI 답변에 나온 대회입니다.</p>
     <ul id="gone"></ul>
   </section>

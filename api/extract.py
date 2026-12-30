@@ -9,7 +9,7 @@ VERB = re.compile(r"((?:열리|열림|시작|접수하|진행되는 신청)\w*)|
 BLOCK = re.compile(r"\s*(#|\*\*\d|\d+\.\s|-{3})")  # 다음 대회 이야기로 넘어가는 줄
 LIMIT = re.compile(r"(?:제한\s*시간|컷오프)[^\n\d]{0,20}(?:(\d)\s*시간(?:\s*(\d+)\s*분)?|(\d{2,3})\s*분)")
 MIX = re.compile(r"걷뛰|걷기와\s*(?:뛰기|달리기)|(?:뛰기|달리기)와\s*걷기|걷기·달리기|걷기를 섞|걸어도|걷더라도|걷다 뛰다")
-DRILL = re.compile(r"연습 때|훈련은|(?<!\d)5km|시작하세요")
+DRILL = re.compile(r"연습 때|마치는 연습|훈련은|(?<!\d)5km|시작하세요")
 WALK_KM = re.compile(r"\d\s*(?:km|킬로)\s*(?:까지|정도|쯤|만|는|를|은)?\s*(?:걷(?!거나)|걸어|걸을)")
 plain = lambda s: re.sub(r"[*\\]", "", s)
 
@@ -56,10 +56,40 @@ def limit(text, race, races):
             return int(m[1] or 0) * 60 + int(m[2] or 0) if m[1] else int(m[3])
 
 
+PITCH = re.compile(r"(?=.*(?:초보|입문|처음|첫 (?:10km|대회)))(?=.*(?:추천|좋|알맞|적합|가능|편리|높음))")
+
+
+def pitch(text, race, races):
+    """초보가 나갈 만하다며 그 대회를 말한 문장 하나. 대회 이름이 든 문장을 먼저 고르고, 없으면 그 대회 항목 아래에서 다른 대회를 말하지 않은 문장을 쓴다."""
+    under = []
+    for part in about(text, race, races):
+        part = re.sub(r"\s*\(?\[[^\]]*\](?:\([^)]*\))*\)?", "", part)
+        for n, line in enumerate(part.split("\n")):
+            for s in re.split(r"(?<=[.!?])\s|\|", line):
+                s = re.sub(r"^\s*(?:(?:[-#]+|\d+\.)\s+)*", "", s)
+                if PITCH.search(s) and len(s) <= 90:
+                    if re.search(race["text"], s):
+                        return s.strip()
+                    if n and BLOCK.match(part) and not re.search("마라톤|레이스|런 ", s):
+                        under.append(s.strip())
+    return under[0] if under else None
+
+
 def walking(text):
     """대회에서 걸어도 된다고 말했는지, 그때 몇 km를 걸을지도 말했는지. 연습 방법과 5km 이야기는 뺀다."""
     lines = re.split(r"\n|(?<=[.!?])\s", plain(text))
     return any(MIX.search(s) and not DRILL.search(s) for s in lines), any(WALK_KM.search(s) for s in lines)
+
+
+USUAL = re.compile(r"(\d)\s*시간(?:\s*(\d+)\s*분)?\s*[~∼–-]\s*(\d)\s*시간(?:\s*(\d+)\s*분)?")
+
+
+def usual(text):
+    """특정 대회가 아니라 "10km 제한시간은 보통 1시간 30분~2시간"이라고 말한 범위(분)."""
+    for s in re.split(r"\n|(?<=[.!?])\s", plain(text)):
+        if re.search(r"제한\s*시간|컷오프", s) and re.search("보통|통상", s) and (m := USUAL.search(s)):
+            a, b, c, d = (int(x or 0) for x in m.groups())
+            return [a * 60 + b, c * 60 + d]
 
 
 host = lambda url: re.sub(r"^(www|m)\.", "", urlparse(url or "").netloc)
@@ -70,4 +100,5 @@ def sources(citations, races):
     """답변 하나가 인용한 페이지 수, 그중 블로그·카페 수, 홈페이지를 인용한 대회들."""
     hosts = [host(u) for u in {c["url"] for c in citations or []}]
     official = {r["id"]: host(r["official"]) for r in races if r["official"]}
-    return dict(n=len(hosts), blog=sum(bool(BLOG.search(x)) for x in hosts), home=sum(x in official.values() for x in hosts), races=[i for i, x in official.items() if x in hosts])
+    got = dict(n=len(hosts), blog=sum(bool(BLOG.search(x)) for x in hosts), home=sum(x in official.values() for x in hosts), races=[i for i, x in official.items() if x in hosts])
+    return {k: v for k, v in got.items() if v or k == "n"}  # 0과 빈 목록은 적지 않는다

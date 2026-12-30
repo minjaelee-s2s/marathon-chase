@@ -1,4 +1,4 @@
-{"checked": "2026-12-24", "walkQuote": {"week": "2026-11-22", "who": "Google AI Overviews", "text": "중간에 조금 걷더라도 충분히 완주 메달을 받을 수 있습니다"}, "races": [
+{"checked": "2026-12-30", "walkQuote": {"week": "2026-11-22", "who": "Google AI Overviews", "text": "중간에 조금 걷더라도 충분히 완주 메달을 받을 수 있습니다"}, "races": [
 {"id": "seoul",
  "name": "서울마라톤 10km",
  "short": ["서울", "마라톤"],
@@ -112,10 +112,15 @@
 {"id": "gyeongju",
  "name": "경주벚꽃마라톤",
  "short": ["경주", "벚꽃"],
- "date": null,
- "state": "notyet",
- "note": "공식 홈페이지가 준비 중입니다.",
+ "date": "2027-04-03",
+ "state": "open",
+ "start": "2027-01-07T10:00:00+09:00",
+ "deadline": "2027-01-07T23:59:00+09:00",
+ "note": "10km 신청은 1월 7일 하루 받습니다. 7,000명이 차면 바로 끝나고, 결제는 1월 11일부터 13일까지입니다.",
  "official": "https://cherrymarathon.co.kr/",
+ "limit": 90,
+ "limitUrl": "https://cherrymarathon.co.kr/info/index05.php",
+ "reg": {"race": "2027-04-03", "open": "2027-01-07", "end": "2027-01-07", "url": "https://cherrymarathon.co.kr/apply/index01.php", "note": "10km 신청일"},
  "match": "경주 ?벚꽃",
  "text": "경주 ?벚꽃"}
 ]}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { StepDetector, cadence, setup, tick } from "../docs/game.js";
+import { StepDetector, cadence, fleet, setup, tick } from "../docs/game.js";
 
 // 60Hz 신호: 중력 + 걸음 충격 + 두 배 주파수 흔들림 + 잡음
 function count(spm, amp, sec = 30, hz = 60) {
@@ -28,24 +28,22 @@ const races = [
   { name: "급", state: "open", deadline: "2026-12-26T12:00:00+09:00", date: "2027-03-07" },
   { name: "여유", state: "open", deadline: "2027-02-20T12:00:00+09:00", date: "2027-03-14" },
   { name: "추가", state: "extra", deadline: null, date: "2027-04-11" }, { name: "미정", state: "notyet" }];
-test("마감이 가까울수록 빠르고, 끝난 대회는 잡을 수 없다", () => {
-  const s = setup(races, now);
-  assert.deepEqual(s.open.map(r => r.name), ["여유", "추가", "급"]); assert.equal(s.gone.length, 1);
-  for (let i = 0; i < 600; i++) tick(s, 9, 0.1);
-  assert.ok(s.open.every(r => r.caught)); assert.equal(s.gone.length, 1);
+test("끝난 대회는 버스가 되지 않고, 제한시간이 짧은 대회부터 놓는다", () => {
+  const s = setup([{ ...races[2], limit: 120 }, ...races], now); assert.deepEqual(s.open.map(r => r.name), ["급", "여유", "추가", "여유"]); assert.equal(s.gone.length, 1);
+  assert.deepEqual(fleet([{ id: 1 }, { id: 2, limit: 90 }, { id: 3, limit: 100 }]).map(r => r.id), [2, 3]); assert.deepEqual(fleet([{ id: 1 }, { id: 2, limit: 90 }]).map(r => r.id), [2, 1]);
 });
 test("마감일이 지나면 스스로 떠난 대회가 된다", () => {
   const s = setup(races, Date.parse("2026-12-27T00:00:00+09:00")); assert.ok(s.gone.some(r => r.name === "급"));
 });
-test("서 있으면 아무것도 못 잡는다", () => { const s = setup(races, now); for (let i = 0; i < 600; i++) tick(s, 0, 0.1); assert.ok(s.open.every(r => !r.caught)); });
+test("서 있으면 모두 앞질러 간다", () => { const s = setup(races, now); for (let i = 0; i < 600; i++) tick(s, 0, 0.1); assert.ok(s.open.every(r => r.gap < 0)); });
 
 const { mostWalk, down, needKmh, limitOf, kmhOf, gpsKmh, whereAt } = await import("../docs/game.js");
-test("대회의 제한시간에 맞는 속도보다 느리면 못 잡고, 넘으면 30초 안에 잡는다", async () => {
-  const d = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../docs/data.json", import.meta.url), "utf8"));
-  const play = kmh => { const s = setup(d.races, now); for (let i = 0; i < 900; i++) tick(s, kmh, 1 / 30); return s.open; };
-  for (const kmh of [3, 4.9, 5, 5.9, 6, 6.6, 6.67, 8, 12]) for (const r of play(kmh)) assert.equal(r.caught, kmh >= needKmh(r), `${r.name} ${kmh}`);
-  const s = setup(d.races, now), before = s.open.map(r => r.gap); for (let i = 0; i < 900; i++) tick(s, 5, 1 / 30, false);
-  assert.deepEqual(s.open.map(r => r.gap), before); // 걷는 동안에는 거리가 그대로다
+test("버스와의 거리는 두 속도의 차이를 실제 m로 센 값이고, 앞지르고 다시 앞지른 때를 알린다", () => {
+  const s = setup([{ name: "가", state: "open", limit: 90, date: "2027-03-07" }], now), r = s.open[0], from = r.gap; let at = 0, back = 0, t = 0;
+  for (let i = 0; i < 300; i++) tick(s, 6, 1 / 30); assert.ok(Math.abs(r.gap - (from + (6 - 600 / 90) / 3.6 * 10)) < 1e-9);
+  r.gap = from; for (let i = 0; i < 900; i++) { t += 1 / 30; if (tick(s, 5, 1 / 30).pass.length) at = t; } assert.ok(Math.abs(at - from / ((600 / 90 - 5) / 3.6)) < .1, String(at));
+  for (let i = 0; i < 900; i++) if (tick(s, 8, 1 / 30).back.length) back++; assert.equal(back, 1);
+  r.gap = 5; for (let i = 0; i < 900; i++) tick(s, needKmh(r), 1 / 30); assert.ok(Math.abs(r.gap - 5) < 1e-9);
 });
 test("걸어도 되는 거리는 제한시간 안이고 0.1km만 더 걸어도 늦는다", () => {
   const time = (x, w, r) => (x / w + (10 - x) / r) * 60;

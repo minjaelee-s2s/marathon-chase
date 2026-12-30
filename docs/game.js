@@ -1,4 +1,4 @@
-// 화면과 무관한 계산: 걸음 감지, 속도, 걸어도 되는 거리, 추격 규칙. node로 시험한다.
+// 화면과 무관한 계산: 걸음 감지, 속도, 걸어도 되는 거리, 뒤쫓는 버스의 규칙. node로 시험한다.
 
 export const WALK = 30, RUN = 30;  // 걷는 시간, 뛰는 시간(초)
 export const GOAL_MIN = 90;        // 제한시간을 찾지 못한 대회에 쓰는 값. 확인한 대회 가운데 가장 짧은 시간이다
@@ -7,7 +7,6 @@ export const GOAL_MIN = 90;        // 제한시간을 찾지 못한 대회에 �
 export const kmhOf = (spm, cm) => spm * cm * 60 / 1e5;
 export const limitOf = r => r.limit ?? GOAL_MIN;
 export const needKmh = r => 600 / limitOf(r);  // 제한시간 안에 10km를 가는 시속
-export const needSpm = cm => Math.ceil(1e6 / GOAL_MIN / cm);
 
 // 제한시간(분) 안에 10km를 가면서 걸어도 되는 가장 긴 거리(km). 내내 뛰어도 늦으면 -1.
 // 걷는 거리 x: x/걷는 속도 + (10-x)/뛰는 속도 = 제한시간
@@ -69,12 +68,12 @@ export function cadence(times, now) {
   return 60000 * (recent.length - 1) / (recent[recent.length - 1] - recent[0]);
 }
 
-const DAY = 86400000;
+const DAY = 86400000, START = 10, AHEAD = 6; // 버스가 출발하는 거리(m), 버스가 나보다 앞서갈 수 있는 거리(m)
 export function setup(races, now) {
   const open = [], gone = [], notyet = [];
   for (const r of races) {
-    if (r.state === "unverified") continue; // 공식 확인이 안 된 대회는 추격에 넣지 않는다
-    if (r.state === "notyet") { notyet.push(r); continue; }
+    if (r.state === "unverified") continue; // 공식 확인이 안 된 대회는 넣지 않는다
+    if (r.state === "notyet" && !(Date.parse(r.start) <= now)) { notyet.push(r); continue; }
     const end = r.deadline ? Date.parse(r.deadline) : null;
     const over = r.state === "closed" || (end !== null && end <= now) || Date.parse(r.date) <= now;
     if (over) {
@@ -82,24 +81,27 @@ export function setup(races, now) {
       gone.push({ ...r, daysAgo: Math.max(0, Math.floor((now - since) / DAY)) });
     } else {
       const left = end === null ? null : Math.ceil((end - now) / DAY);
-      open.push({ ...r, left, speed: left === null ? 1.6 : 1 + Math.exp(-left / 20) });
+      open.push({ ...r, left, gap: START });
     }
   }
-  open.sort((a, b) => a.speed - b.speed);
-  open.forEach((r, i) => { r.gap = 8 + i * 3.5; r.caught = false; });
+  open.sort((a, b) => limitOf(a) - limitOf(b));
   gone.sort((a, b) => a.daysAgo - b.daysAgo);
   return { open, gone, notyet, time: 0, distance: 0 };
 }
 
-// kmh: 내 시속. 뛰는 동안 그 대회의 제한시간에 맞는 속도를 넘으면 가까워지고, 못 넘으면 멀어진다. 이번에 따라잡은 대회를 돌려준다.
-export function tick(s, kmh, dt, running = true) {
-  s.time += dt; s.distance += kmh / 3 * dt;
-  const hit = [];
-  if (running) for (const r of s.open) {
-    if (r.caught) continue;
-    const k = kmh / needKmh(r);
-    r.gap = Math.min(150, r.gap - (k >= 1 ? (1.4 - 0.25 * (r.speed - 1)) * Math.min(k, 1.4) : -0.4 - 0.8 * (1 - k)) * dt);
-    if (r.gap <= 0) { r.gap = 0; r.caught = true; hit.push(r); }
+// 뒤쫓는 버스는 제한시간에 딱 맞는 시속으로 간다. gap은 내 뒤로 남은 실제 거리(m)이고, 0보다 작으면 버스가 앞질러 간 것이다.
+// 이번에 나를 앞지른 버스(pass)와 내가 다시 앞지른 버스(back)를 돌려준다.
+export function tick(s, kmh, dt) {
+  s.time += dt; s.distance += kmh / 3.6 * dt;
+  const pass = [], back = [];
+  for (const r of s.open) {
+    const was = r.gap; r.gap = Math.max(-AHEAD, was + (kmh - needKmh(r)) / 3.6 * dt);
+    if (was > 0 && r.gap <= 0) pass.push(r); else if (was <= 0 && r.gap > 0) back.push(r);
   }
-  return hit;
+  return { pass, back };
+}
+// 버스는 셋까지. 제한시간을 공식 확인한 대회를 먼저 고른다
+export function fleet(open) {
+  const known = open.filter(r => r.limit);
+  return (known.length > 1 ? known : [...known, ...open.filter(r => !r.limit)]).slice(0, 3);
 }

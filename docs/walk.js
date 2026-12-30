@@ -6,7 +6,7 @@ const TEXT = '"Pretendard","Apple SD Gothic Neo",sans-serif', INK = "#10241a", G
 export const hm = min => { const m = Math.round(min); return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}`; };
 
 export class Lanes {
-  constructor(canvas) { this.sc = new Scene(canvas); this.sc.bib = () => {}; this.at = 1e9; } // 배번 대신 표지판에 이름을 쓴다
+  constructor(canvas) { this.sc = new Scene(canvas); this.at = 1e9; }
   set(races, me) { this.races = races; this.me = me; this.end = Math.max(...races.map(limitOf)); this.sc.resize(); }
   play(calm) { this.at = calm ? this.end : 0; }
   // 뒤쪽 walk km를 걷는다. 움직이는 중이면 true
@@ -26,8 +26,7 @@ export class Lanes {
       if (shut) { g.fillStyle = STOP; g.fillRect(x - half, yOf(10), half * 2, yOf(km) - yOf(10)); }
       for (let k = 0; k < 12; k++) for (let r = 0; r < 2; r++) { g.fillStyle = (k + r) % 2 ? INK : "#fff"; g.fillRect(x - half + k * half / 6, yOf(10) - 3 + r * 6, half / 6, 6); }
       g.fillStyle = "#fff"; for (const e of [-half - 2, half - 2]) g.fillRect(x + e, 92, 4, top - 90);
-      sc.at = () => ({ k: 1, x, y: yOf(km) + (ok ? 24 : 8) }); sc.zoom = 66 / (H * .38 + 20); sc.lift.clear();
-      sc.runner({ race: { id: race.id, speed: 1, short: ["", ""], left: 99 }, gap: 0, i: 0, passed: false }, moving && !ok && !over ? now / 1000 * (km > run ? .55 : 1.3) : .18);
+      sc.runner(x, yOf(km) + (ok ? 24 : 8), 66, moving && !ok && !over ? now / 1000 * (km > run ? 5 : 11.7) : 1.6);
       g.fillStyle = shut ? STOP : "#fff"; g.fillRect(x - col / 2 + 4, 42, col - 8, 58);
       const left = limit - (run / me.r + walk / me.w) * 60, short = Math.ceil((10 - km) * 10 - 1e-9) / 10;
       text(race.name, x, 60, 22, shut ? "#fff" : INK, col - 18);

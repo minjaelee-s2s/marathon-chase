@@ -4,7 +4,7 @@
 GET https://www.genrank.com/api/v2/runs                       확정된 측정 주
 GET https://www.genrank.com/api/v2/questions/{slug}/results   그 주의 AI 답변(entities, citations, response_text)
 새 측정 주가 확정됐을 때만 받고, 받은 주는 저장해 두고 다시 부르지 않는다. 매주 월요일 .github/workflows/update.yml이 실행한다.
-답변 원문은 저장하지 않는다. 확인한 대회가 어느 AI 답변에 나왔는지, 그 답변이 말한 접수 시기·마감일·제한시간, 걸어도 된다고 했는지, 인용한 페이지 수만 남긴다.
+답변 원문은 저장하지 않는다. 확인한 대회가 어느 AI 답변에 나왔는지, 그 답변이 말한 접수 시기·마감일·제한시간, 걸어도 된다고 했는지, 초보에게 권한 문장 하나, 인용한 페이지 수만 남긴다.
 """
 import json
 import os
@@ -18,7 +18,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from extract import deadline, limit, sources, timing, walking
+from extract import deadline, limit, pitch, sources, timing, usual, walking
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = os.environ.get("GENRANK_BASE", "https://www.genrank.com/api/v2")
@@ -68,9 +68,11 @@ def summarize(d, races):
     said = {x["id"]: [[i, t] for i in found[x["id"]] if (t := deadline(ok[i]["response_text"], x, races, d["week_start"]))] for x in races}
     when = [dict(i=i, **t) for i, r in enumerate(ok) if (t := timing(r["response_text"]))]
     limits = {x["id"]: [[i, m] for i in found[x["id"]] if (m := limit(ok[i]["response_text"], x, races))] for x in races if x.get("limit")}
-    said, limits = ({k: v for k, v in x.items() if v} for x in (said, limits))  # 빈 대회는 적지 않는다
+    why = {x["id"]: [[i, t] for i in found[x["id"]] if (t := pitch(ok[i]["response_text"], x, races))] for x in races if x.get("limit")}
+    found, said, limits, why = ({k: v for k, v in x.items() if v} for x in (found, said, limits, why))  # 빈 대회는 적지 않는다
     walk = [walking(r["response_text"]) for r in ok]
-    return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found, said=said, timing=when, limits=limits, walk=[i for i, (yes, _) in enumerate(walk) if yes], walkKm=[i for i, (_, km) in enumerate(walk) if km], cites=[sources(r.get("citations"), races) for r in ok]), slugs
+    general = [[i, *u] for i, r in enumerate(ok) if (u := usual(r["response_text"]))]
+    return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found, said=said, timing=when, limits=limits, why=why, walk=[i for i, (yes, _) in enumerate(walk) if yes], walkKm=[i for i, (_, km) in enumerate(walk) if km], usual=general, cites=[sources(r.get("citations"), races) for r in ok]), slugs
 
 
 def save(dest, questions):
