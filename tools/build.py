@@ -277,7 +277,7 @@ asked = f'AI 답변 {total}개 중 <a href="limit/">{walk_n}개</a>가 걸어도
 # 제한시간을 확인한 대회 가운데 AI가 가장 많이 답한 곳이 제한시간도 가장 짧은지 본다
 star = max(timed, key=lambda r: r["answers"], default=None)
 tight = bool(star) and star["limit"] == timed[0]["limit"] < timed[-1]["limit"] and sum(r["answers"] == star["answers"] for r in timed) == 1
-leadline = "1분 재면 지금 신청되는 대회마다 알려 드립니다."
+leadline = "1분 재면 AI가 추천한 대회마다 알려 드립니다."
 FACT = f'<a id="fact" href="limit/">AI 답변 {total}개 중 몇 km까지인지 말한 답은 <b>{km_n}개</b></a>' if walk_n else ""
 now = [r for r in timed if r["state"] in ("open", "extra")][:3]
 SAMPLE = ('<div id="sample"><h2>미리 보는 걸어도 되는 거리</h2><p>시속 5km로 걷고 시속 8km로 뛸 때 예시입니다.</p><div>' + "".join(
