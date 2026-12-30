@@ -65,7 +65,7 @@ test("오탈자: 받침 있는 날짜 뒤에 였습니다를 붙이지 않는다
 test("인용한 페이지 수가 화면·설명서·자료에서 같다", () => {
   const { questions } = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")), all = questions.flatMap(q => Object.values(q.weeks).flatMap(w => { assert.equal(w.cites.length, w.models.length); return w.cites; }));
   const [n, home] = ["n", "home"].map(k => all.reduce((s, c) => s + (c[k] ?? 0), 0));
-  for (const f of ["docs/index.html", "docs/sources/index.html"]) { const t = readFileSync(join(root, f), "utf8"); assert.ok(t.replace(/<[^>]+>/g, "").includes(`${n}쪽 중 대회 홈페이지는 ${home}쪽`)); assert.equal([...t.matchAll(/<path class="[a-z]+" d="([^"]+)"/g)].flatMap(([, d]) => [...d.matchAll(/h(\d+)v(\d+)h-/g)]).reduce((s, [, w, h]) => s + w * h, 0), n); }
+  for (const f of ["docs/index.html", "docs/sources/index.html"]) { const t = readFileSync(join(root, f), "utf8"); assert.ok(t.replace(/<[^>]+>/g, "").includes(`${n}쪽 중 대회 홈페이지는 ${home}쪽`)); if (f.includes("sources")) assert.equal([...t.matchAll(/<path class="[a-z]+" d="([^"]+)"/g)].flatMap(([, d]) => [...d.matchAll(/h(\d+)v(\d+)h-/g)]).reduce((s, [, w, h]) => s + w * h, 0), n); }
   assert.ok(readFileSync(join(root, "README.md"), "utf8").includes(`인용 ${n}개 중 대회 공식 홈페이지는 ${home}개`));
 });
 test("걸어도 된다는 답과 제한시간 횟수가 화면·설명서·자료에서 같다", () => {

@@ -310,7 +310,6 @@ function finish(show) {
   const g = group();
   $("aiNote").textContent = g ? (s.borrowed ? `${g.label} 답변 ${g.total}개에는 지금 신청되는 대회가 없어 다른 AI가 댄 대회의 버스가 왔습니다.` : `${g.label} 답변 ${g.total}개에 나온 대회의 버스가 왔습니다.`) : `모든 AI 답변 ${data.total}개에 나온 대회의 버스가 왔습니다.`;
   if (!ex) store.caught = [...new Set([...got.map(r => r.id), ...store.caught])].slice(0, 6); save();
-  $("signBox").hidden = !s.gone.length;
   const more = r => { const a = el("a", "대회 기록 보기"); a.href = `race/${r.id}/`; return a; };
   $("got").replaceChildren(...[...got].sort((a, b) => (a.left ?? 0) - (b.left ?? 0)).map(r => {
     const li = el("li", null, r.left === null || r.left <= 14 ? "hot" : ""), d = el("p", null, "links"), left = el("p", null, "day");
@@ -322,11 +321,6 @@ function finish(show) {
   $("missBox").hidden = !miss.length;
   $("miss").replaceChildren(...miss.map(r => {
     const li = el("li"), p = el("p", null, "links"); p.append(link("공식 페이지", r.official), link("GenRank 원문", r.genrank), more(r)); li.append(el("b", r.name), `${status(r)}. ${me ? answer(r, me) : `제한시간 ${r.limit ? hm(r.limit) : "못 찾음"}.`} ${r.note}`, p); return li;
-  }));
-  $("gone").replaceChildren(...[...s.gone].sort((a, b) => b.answers - a.answers).map(r => {
-    const li = el("li"), t = el("div", null, "t"); t.append(el("b", r.name), el("b", `${r.daysAgo}일 전`)); li.append(t);
-    li.append(el("p", `${g ? g.label : "AI"} 답변 ${g ? g.total : data.total}개 중 ${r.answers}개에 나왔습니다.${r.late ? ` 접수가 끝난 뒤에도 ${r.late}개에 나왔습니다.` : ""}`));
-    const p = el("p", null, "links"); p.append(link("공식 페이지", r.official), link("GenRank 원문", r.genrank), more(r)); li.append(p); return li;
   }));
   $("src").replaceChildren("출처: ", link("GenRank.com", data.questionUrl), `, “${data.question}” 답변 ${data.total}개, ${day(data.weeks[0])} 주부터 ${day(data.weeks[1])} 주까지. 접수 상태는 ${day(data.checked)}에 확인했고 바뀔 수 있습니다. 제한시간은 공식 홈페이지에서 확인했고, 찾지 못한 대회는 확인한 곳 중 가장 짧은 ${hm(GOAL_MIN)}으로 계산했습니다. 걸어도 되는 거리는 완주를 보장하지 않습니다.`);
   $("mirror").append($("c")); $("run").hidden = true; $("end").hidden = false; showWalk(list); showAi(list); scrollTo(0, 0); $("title").focus({ preventScroll: true });
