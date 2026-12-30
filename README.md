@@ -60,7 +60,7 @@ AI 답변 126개에 달린 인용 655개 중 대회 공식 홈페이지는 30개
 
 1. 첫 화면은 “AI는 걸어도 된다는데, 몇 km까지?”라고 묻고, 걸어도 된다고 한 답과 몇 km인지 말한 답의 수를 뒷거울 안에 보여 준다. 거울 속 버스는 각 대회의 제한시간에 맞는 실제 속도로 다가온다([`docs/bus.js`](docs/bus.js), [`docs/bus3d.js`](docs/bus3d.js)). 평소 묻는 AI를 고르면 숫자와 대회가 그 AI의 답으로 바뀐다.
 2. 30초 걷고 30초 뛴다. 버스와의 거리는 내 속도와 버스 속도의 차이를 실제 m로 센 값이고, 엔진 소리가 가까울수록 커진다. 밖에서는 위치(GPS)로 재고, 제자리에서는 걸음 박자에 한 걸음 길이(걷기 70cm, 뛰기 84cm, 분당 120~145걸음에서 서서히 바뀜)를 곱해 추정한다. 뛰기는 흔들림이 되풀이되는 간격으로 재서, 살살 뛰거나 화면을 보려고 휴대폰을 들어도 덜 세지 않는다(`docs/game.js`의 `Beat`). 84cm는 고른 값이다. [취미로 뛰는 45명](https://pubmed.ncbi.nlm.nih.gov/20581720/)은 시속 10.4km에서 분당 173걸음, 계산하면 한 걸음 1m였고, 초보는 더 느려 짧게 잡았다. 러닝머신에 뜬 속도처럼 아는 속도는 직접 넣고, 잰 값도 결과에서 고칠 수 있다. 뛸 수 없으면 “예시로 보기”를 누른다.
-3. 결과는 큰 숫자 하나다. 30초는 지치기 전 속도라 10% 느려진다고 보고 계산하고, 0·5·15%의 답은 아래 표에 둔다. 예측이 아니라 비교다. 식은 [`docs/game.js`](docs/game.js)의 `mostWalk`다.
+3. 결과 맨 위에는 가장 여유 있는 대회와 가장 빠듯한 대회를 적는다. 30초는 지치기 전 속도라 10% 느려진다고 보고 계산하고, 0·5·15%의 답은 아래 표에 둔다. 예측이 아니라 비교다. 식은 [`docs/game.js`](docs/game.js)의 `mostWalk`다.
 4. 신청 전에 대회에 물을 문장을 복사하고 공식 페이지로 간다. 대회마다 AI가 권한 문장(GenRank 링크), 공식 제한시간, 내 답을 한 표에 맞댄다. AI가 말한 “보통 제한시간” 범위도 내 속도에 넣어 몇 km 차이인지 보여 준다. 접수가 끝난 대회는 비교용으로만 남긴다.
 5. 다시 열면 지난번 답과 버스를 따돌린 대회의 남은 날짜가 나온다.
 
@@ -88,4 +88,4 @@ AI 답변 126개에 달린 인용 655개 중 대회 공식 홈페이지는 30개
 
 ## 만든 방법
 
-소재와 방향(마라톤, 흔들림, 뛰어야만 알 수 있는 결과)은 만든 사람이 정했다. 조사, 코드, 그림, 문구, 시험은 Claude Code(Claude Opus 5.6)로 만들었다. 공고 정리에 Codex, 디자인 의견에 Gemini와 Codex를 썼다. 장면은 [three.js](https://threejs.org/)(MIT)로 그린다. 글꼴은 [Do Hyeon](https://fonts.google.com/specimen/Do+Hyeon)(SIL Open Font License), 배번 그림의 참고는 [1972년 뮌헨 올림픽 달리기 포스터](https://www.sfmoma.org/artwork/2009.5/), 입체 표현의 참고는 인스타그램 릴스 [1](https://www.instagram.com/p/DhiZmLYRT9M/), [2](https://www.instagram.com/p/DhhhdGBIOqr/), [3](https://www.instagram.com/p/DheT3Atqaby/)이다.
+소재와 방향(마라톤, 흔들림, 뛰어야만 알 수 있는 결과)은 만든 사람이 정했다. 조사, 코드, 그림, 문구, 시험은 Claude Code(Claude Opus 5.6)로 만들었다. 공고 정리에 Codex, 디자인 의견에 Gemini와 Codex, 결과 화면의 순서와 글 제안에 Gemini를 썼다. 장면은 [three.js](https://threejs.org/)(MIT)로 그린다. 글꼴은 [Do Hyeon](https://fonts.google.com/specimen/Do+Hyeon)(SIL Open Font License), 배번 그림의 참고는 [1972년 뮌헨 올림픽 달리기 포스터](https://www.sfmoma.org/artwork/2009.5/), 입체 표현의 참고는 인스타그램 릴스 [1](https://www.instagram.com/p/DhiZmLYRT9M/), [2](https://www.instagram.com/p/DhhhdGBIOqr/), [3](https://www.instagram.com/p/DheT3Atqaby/)이다.

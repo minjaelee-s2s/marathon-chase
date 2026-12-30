@@ -39,7 +39,7 @@
     <button class="alt" id="retry" hidden>다시 불러오기</button>
     <button class="go" id="go" disabled>30초 걷고 30초 뛰기</button>
     <div class="two"><button class="alt" id="goShow" disabled>뛰지 않고 예시로 보기</button><button class="alt" id="goType" disabled>러닝머신 속도 넣기</button></div>
-    <form id="typeBox" hidden novalidate><label>걷기 <input id="typeW" type="number" inputmode="decimal" min="2" max="8" step="0.1"> km/h</label><label>뛰기 <input id="typeR" type="number" inputmode="decimal" min="4" max="20" step="0.1"> km/h</label><button>내 답 보기</button><p id="typeSay" role="status"></p></form>
+    <form id="typeBox" hidden novalidate><label>걷기 <input id="typeW" type="number" inputmode="decimal" min="2" max="8" step="0.1"> km/h</label><label>뛰기 <input id="typeR" type="number" inputmode="decimal" min="4" max="20" step="0.1"> km/h</label><button id="typeGo"></button><p id="typeSay" role="status"></p></form>
     <div id="saved" hidden></div>
     <fieldset id="who" hidden>
       <legend>평소 어떤 AI에게 묻나요?</legend>
@@ -68,22 +68,21 @@
 </section>
 
 <main id="end" hidden>
-  <header><h1 id="title" tabindex="-1"></h1><p id="sum"></p><p id="mypace"></p><button class="alt" id="fix">속도 고치기</button></header>
-  <section id="next"><h2>신청 전에 이렇게 물어보세요</h2><p id="ask"></p><div class="two"><button class="alt line" id="copyAsk">질문 복사하기</button><a class="alt line link" id="askAt" target="_blank" rel="noopener">공식 페이지</a></div><p id="more"></p></section>
-  <section id="aiBox"><h2 id="aiTitle"></h2><blockquote id="aiSaid"></blockquote><p id="aiUsual"></p><div class="wide"><table class="ask"><thead><tr><th scope="col">대회<th scope="col">공식 제한<th scope="col">시간을 말한 답<th scope="col" id="aiMe"></thead><tbody id="aiRows"></tbody></table></div><p class="src" id="aiSrc"></p></section>
+  <header><h1 id="title" tabindex="-1"></h1><p id="sum" class="lines"></p><p id="tight" class="lines"></p><div class="two" id="exGo"><button class="alt" id="exRun">30초 측정하기</button><button class="alt" id="exType">내 속도 직접 넣기</button></div></header>
+  <section id="paceBox"><h2 id="paceTitle"></h2><p id="mypace" class="lines"></p><button class="alt line" id="fix">걷기·뛰기 속도 직접 넣기</button></section>
+  <section id="next"><h2>신청 전에 주최 측에 물어보세요</h2><p>제한시간 시작 기준을 미리 확인하세요.</p><p id="ask">안녕하세요. 10km 제한시간을 출발 신호부터 재는지, 출발선을 지난 때부터 재는지 궁금합니다.</p><div class="two"><button class="alt line" id="copyAsk">질문 복사하기</button><a class="alt line link" id="askAt" target="_blank" rel="noopener">공식 페이지</a></div></section>
+  <section id="aiBox"><h2 id="aiTitle"></h2><blockquote id="aiSaid"></blockquote><p id="aiUsual"></p><div class="wide"><table class="ask"><thead><tr><th scope="col">대회<th scope="col">공식 제한<th scope="col">시간 언급<th scope="col" id="aiMe"></thead><tbody id="aiRows"></tbody></table></div><p class="src" id="aiSrc"></p></section>
   <section id="walkBox">
-    <h2 id="walkTitle"></h2>
-    <p id="walkText"></p>
+    <h2>느려지는 정도를 바꿔 보세요</h2>
+    <p id="walkText" class="lines"></p>
     <fieldset id="slow"></fieldset>
     <canvas id="lanes" role="img" aria-label="대회마다 제한시간까지 어디까지 가는지 보여 주는 길"></canvas>
     <label class="pull"><span>10km 중 걷는 거리</span><output id="pullOut" for="pull"></output><input id="pull" type="range" min="0" max="10" step="0.1"></label>
     <div id="need"></div>
     <p class="src" id="walkSrc"></p>
   </section>
-  <p id="aiNote"></p>
-  <ul id="got" class="sheet"></ul>
-  <div class="acts"><button class="go" id="again">다시 뛰기</button><canvas id="card" role="img" width="1080" height="1080"></canvas><button class="alt line" id="share">배번 그림 보내기</button></div>
-  <section id="missBox"><h2>아직 접수 중이지만 버스가 더 빠른 대회</h2><ul id="miss" class="rows"></ul></section>
+  <section><h2>신청할 수 있는 대회</h2><p id="aiNote"></p><ul id="got" class="sheet"></ul></section>
+  <section><h2>다시 측정하거나 기록 남기기</h2><div class="acts"><button class="go" id="again"></button><canvas id="card" role="img" width="1080" height="1080"></canvas><button class="alt line" id="share">내 배번 그림 보내기</button></div></section>
   <section><h2>마감일을 달력에 구독하기</h2><p>구독해 두면 여기 마감일을 고쳤을 때 달력도 따라 바뀝니다.</p><div class="two"><a class="alt line link" href="webcal://minjaelee-s2s.github.io/marathon-chase/deadlines.ics">아이폰·맥 달력</a><a class="alt line link" href="https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fminjaelee-s2s.github.io%2Fmarathon-chase%2Fdeadlines.ics">구글 달력</a></div></section>
   <p class="src" id="src"></p>
   <div class="acts"><a href="./#board" id="toBoard">대회 11곳 모두 보기</a></div>
