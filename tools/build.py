@@ -216,6 +216,8 @@ PHONE = (ROOT / "web/phone.css").read_text(encoding="utf-8").strip()
 def page(path, title, desc, body, og, depth=0, extra=""):
     up = "../" * depth
     url = f"{SITE}/{path}"
+    # HTML 표준에서 빼도 되는 닫는 태그를 뺀다
+    body = re.sub(r"</t[dh]>(?=<t[dh]|</tr>)|</tr>(?=<tr|</t)|</li>(?=<li|</[uo]l>)", "", body)
     return f"""<!doctype html>
 <html lang="ko">
 <head>

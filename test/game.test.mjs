@@ -87,3 +87,9 @@ test("살살 뛰거나 한쪽 발이 약해도 뛰는 박자를 5% 안에서 잰
   for (const spm of [130, 145, 160, 180]) for (const amp of [2, 4, 12]) for (const weak of [1, .6, .3]) for (const hz of [30, 60]) { const v = jog(spm, amp, weak, hz); assert.ok(Math.abs(v / spm - 1) < .05, `${spm} ${amp} ${weak} ${hz} ${v}`); }
   assert.equal(jog(160, 0, 1), 0); assert.deepEqual([107, 120, 160].map(v => +speedOf(v).toFixed(1)), [4.5, 5, 8.1]);
 });
+// 앞 10초는 걷고 뒤 20초는 뛴다. 4초마다 화면을 보려고 휴대폰을 들고, 팔도 흔든다
+const look = (spm, amp, swing) => {
+  const d = new Beat(), got = []; for (let i = 0; i < 1800; i++) { const t = i / 60, run = t > 10, T = 60 / (run ? spm : 107), k = Math.round(t / T), hit = Math.exp(-(((t - k * T) / .05) ** 2)), up = 7 * Math.exp(-(((t % 4 - 1) / .12) ** 2)); d.push(9.81 + (run ? amp * (k % 2 ? .5 : 1) * hit + swing * Math.sin(Math.PI * t / T) + up : 2 * hit), t * 1000); if (!run) d.rate(t * 1000, true); else if (t > 14) got.push(d.shown(t * 1000)); }
+  return [got.filter(v => !v).length / got.length, got.sort((a, b) => a - b)[got.length >> 1]];
+};
+test("뛰다가 화면을 보거나 팔을 흔들어도 0이 되지 않는다", () => { for (const spm of [145, 160, 180]) for (const amp of [6, 12]) for (const swing of [0, 2, 4]) { const [zero, v] = look(spm, amp, swing); assert.ok(zero < .05 && Math.abs(v / spm - 1) < .05, `${spm} ${amp} ${swing} ${zero} ${v}`); } });

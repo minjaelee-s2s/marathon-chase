@@ -67,26 +67,36 @@ export class StepDetector {
 
 // 뛸 때의 박자는 흔들림의 세기가 아니라 되풀이되는 간격으로 잰다. 살살 뛰거나 한쪽 발이 약해도 덜 세지 않는다
 export class Beat {
-  constructor() { this.log = []; this.spm = 0; this.at = -1e9; }
+  constructor() { this.log = []; this.spm = this.sure = 0; this.at = this.seen = -1e9; this.soft = [0, 0]; } // soft: 걷는 동안의 흔들림 세기 합과 횟수
   // 가속도 크기(중력 포함, m/s²)와 시각(ms)
   push(mag, t) { this.log.push([t, mag]); while (t - this.log[0][0] > 3200) this.log.shift(); }
-  // 최근 3초의 분당 걸음. 105~205 안에서만 찾아 두 걸음을 한 걸음으로 보지 않는다
-  rate(now) {
+  // 화면에 보일 박자. 휴대폰을 들어 잠깐 놓쳐도 움직이는 동안은 4초까지 방금 박자를 잇는다
+  shown(now) { return this.rate(now) || (this.moving && now - this.seen < 4000 ? this.sure : 0); }
+  // 최근 3초의 분당 걸음. 105~205 안에서만 찾아 두 걸음을 한 걸음으로 보지 않는다. 못 재면 0
+  rate(now, walking) {
     if (now - this.at < 200) return this.spm;
     this.at = now; const { log } = this, HZ = 50, n = Math.min(150, Math.floor((now - (log[0]?.[0] ?? now)) / 20)), v = [];
-    this.spm = 0; if (n < 90 || now - log[log.length - 1][0] > 500) return 0;
+    this.spm = 0; this.moving = false; if (n < 90 || now - log[log.length - 1][0] > 500) return 0;
     for (let i = 0, k = 0; i < n; i++) { // 센서마다 다른 간격을 1초 50번으로 맞춘다
       const t = now - (n - 1 - i) * 20; while (k < log.length - 2 && log[k + 1][0] < t) k++;
       const [a, x] = log[k], [b, y] = log[k + 1]; v.push(x + (y - x) * Math.max(0, Math.min(1, (t - a) / (b - a || 1))));
     }
-    const spread = p => { const m = p.reduce((a, b) => a + b) / p.length; return Math.sqrt(p.reduce((a, b) => a + (b - m) ** 2, 0) / p.length); };
-    if (spread(v.slice(-50)) < .3) return 0; // 멈췄다
-    const m = v.reduce((a, b) => a + b) / n, x = v.map((a, i) => ((v[i - 1] ?? a) + 2 * a + (v[i + 1] ?? a)) / 4 - m), like = L => { let q = 0, a = 0, b = 0; for (let i = L; i < n; i++) { q += x[i] * x[i - L]; a += x[i] ** 2; b += x[i - L] ** 2; } return q / Math.sqrt(a * b || 1); };
-    const from = Math.floor(60 * HZ / 205), r = []; for (let L = from - 1; L <= Math.ceil(60 * HZ / 105) + 1; L++) { const one = like(L); r.push(one > .2 ? one + like(2 * L) : 0); } // 한 걸음 뒤와 두 걸음 뒤(같은 발)를 함께 본다
+    const mean = p => p.reduce((a, b) => a + b) / p.length, end = v.slice(-50), m = mean(end);
+    if (Math.sqrt(mean(end.map(a => (a - m) ** 2))) < .3) return 0; // 멈췄다
+    this.moving = true;
+    // 걸을 때보다 흔들림이 뚜렷이 커졌으면 뛰는 것이니 팔을 흔드는 느린 움직임을 뺀다. 휴대폰을 드는 큰 움직임 하나가 3초를 덮지 않게 자른다
+    const mid = p => p.map(Math.abs).sort((a, b) => a - b)[n >> 1], cut = w => v.map((a, i) => mean(v.slice(Math.max(0, i - 1), i + 2)) - mean(v.slice(Math.max(0, i - w), i + w + 1)));
+    let x = cut(8); const force = mid(x); if (walking) { this.soft[0] += force; this.soft[1]++; return 0; }
+    const base = this.soft[0] / (this.soft[1] || 1); if (force < 1.2 * base) x = cut(n);
+    const cap = 3 * mid(x); x = x.map(a => Math.max(-cap, Math.min(cap, a)));
+    const like = L => { let q = 0, a = 0, b = 0; for (let i = L; i < n; i++) { q += x[i] * x[i - L]; a += x[i] ** 2; b += x[i - L] ** 2; } return q / Math.sqrt(a * b || 1); };
+    // 한 걸음 뒤와 두 걸음 뒤(같은 발)를 함께 본다. 두 걸음 뒤만 닮았으면 걸을 때의 두 배 넘게 흔들리거나 방금 박자와 비슷할 때만 믿는다
+    const from = Math.floor(60 * HZ / 205), r = [], near = L => force > 2 * base || now - this.seen < 8000 && Math.abs(60 * HZ / L / this.sure - 1) < .12;
+    for (let L = from - 1; L <= Math.ceil(60 * HZ / 105) + 1; L++) { const one = like(L), two = like(2 * L); r.push(one > .2 ? one + two : near(L) ? two + .2 : 0); }
     let best = 0; for (let i = 1; i < r.length - 1; i++) if (r[i] >= r[i - 1] && r[i] >= r[i + 1] && r[i] > (best ? r[best] : .6)) best = i;
     if (!best) return 0;
     const [a, b, c] = [r[best - 1], r[best], r[best + 1]];
-    return this.spm = 60 * HZ / (from - 1 + best + ((a - c) / (2 * (a - 2 * b + c)) || 0));
+    this.seen = now; return this.sure = this.spm = 60 * HZ / (from - 1 + best + ((a - c) / (2 * (a - 2 * b + c)) || 0));
   }
 }
 export function cadence(times, now) {

@@ -156,10 +156,10 @@ function frame(now) {
   }
   if (!waiting) {
     if (mode === "run" && !sensorSeen && s.time > 2) { mode = "tap"; s = { ...pick() }; $("tap").hidden = false; enter("run"); say("버튼으로 합니다"); }
-    const spm = phase === "run" && mode !== "tap" ? beat.rate(now) : cadence(steps, now), here = gps[gps.length - 1], fresh = mode === "out" && here?.v !== null && here && s.time - here.t < 4;
+    const sure = mode === "tap" ? cadence(steps, now) : phase === "run" ? beat.rate(now) : (beat.rate(now, true), cadence(steps, now)), spm = sure || (phase === "run" && mode !== "tap" ? beat.shown(now) : 0), here = gps[gps.length - 1], fresh = mode === "out" && here?.v !== null && here && s.time - here.t < 4;
     const kmh = fresh ? here.v * 3.6 : speedOf(Math.round(spm)), into = phase === "walk" || mode === "tap" ? s.time : s.time - WALK;
     pace += (kmh - pace) * Math.min(1, dt * 4);
-    if (spm && into > 3) { sums[phase][0] += spm * dt; sums[phase][1] += dt; }
+    if (sure && into > 3) { sums[phase][0] += sure * dt; sums[phase][1] += dt; }
     const { pass, back } = tick(s, Math.abs(pace - kmh) < .05 ? kmh : pace, dt), on = l => l.filter(r => buses.includes(r));
     for (const b of on(pass)) { sound("horn", b.lane); talk = b; talkUntil = clock + 5; say(phase === "walk" ? `${b.short[0]} 버스가 앞질러 갑니다. 계속 걸으세요` : `${b.short[0]} 버스에 따라잡혔습니다`, 2600); navigator.vibrate?.([120, 60, 120]); }
     for (const b of on(back)) { sound("ding"); say(`${b.short[0]} 버스를 다시 앞질렀습니다`, 2200); }
@@ -281,8 +281,8 @@ function finish(show) {
     if (!ex && lead >= 0) store.last = { id: top.id, name: top.name, km: pct ? short(kmOf(top, me, pct)) : "지치면 늦음" };
     $("mypace").replaceChildren(el("b", `걷기 ${me.w.toFixed(1)} · 뛰기 ${me.r.toFixed(1)}km/h`), ex ? "이 속도로 걷고 뛰는 사람의 예시입니다. 30초씩 재면 내 답이 나옵니다." : me.how === "gps" ? "위치로 30초씩 잰 속도라 오차가 있습니다." : typed ? "직접 넣은 속도입니다." : `걸음 박자에 한 걸음 길이(걷기 ${me.cm?.[0]}cm, 뛰기 ${me.cm?.[1]}cm)를 곱한 추정입니다. 실제와 다르면 고치세요.`);
   } else {
-    $("title").textContent = tried ? "아직 답이 없어요" : got.length ? `버스 ${got.length}대를 따돌렸어요` : "모두 따라잡혔어요";
-    $("sum").textContent = tried ? `${WALK}초 걷고 ${RUN}초 뛰어야 내 속도와 걸어도 되는 거리가 나옵니다.` : got.length ? "마감 전에 공식 페이지에서 신청 상태를 확인하세요." : "버스보다 빠르게 눌러야 따돌립니다. 아래 대회는 아직 접수 중입니다.";
+    const all = s.time >= WALK + RUN - .1; $("title").textContent = tried ? all ? "걸음이 잘 안 재졌어요" : "아직 답이 없어요" : got.length ? `버스 ${got.length}대를 따돌렸어요` : "모두 따라잡혔어요";
+    $("sum").textContent = tried ? all ? `걷기 ${Math.round(sums.walk[1])}초, 뛰기 ${Math.round(sums.run[1])}초만 재졌습니다. 8초씩은 넘어야 합니다. 휴대폰을 손에 꼭 쥐고 다시 뛰거나, 아는 속도를 넣으세요.` : `${WALK}초 걷고 ${RUN}초 뛰어야 내 속도와 걸어도 되는 거리가 나옵니다.` : got.length ? "마감 전에 공식 페이지에서 신청 상태를 확인하세요." : "버스보다 빠르게 눌러야 따돌립니다. 아래 대회는 아직 접수 중입니다.";
   }
   $("title").classList.toggle("one", !!me && lead >= 0 && !!pct);
   $("next").hidden = !me || lead < 0;
