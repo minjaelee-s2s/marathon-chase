@@ -5,6 +5,9 @@ export const GOAL_MIN = 90;        // 제한시간을 찾지 못한 대회에 �
 
 // 1분에 몇 걸음과 한 걸음 길이(cm) → 시속(km). 걸음 길이가 고른 값이라 추정이다
 export const kmhOf = (spm, cm) => spm * cm * 60 / 1e5;
+// 한 걸음 길이(cm). 분당 120걸음까지는 걷기 70, 145걸음부터는 뛰기 84로 본다. 고른 값이고 근거는 README에 있다
+export const stride = spm => 70 + 14 * Math.max(0, Math.min(1, (spm - 120) / 25));
+export const speedOf = spm => kmhOf(spm, stride(spm));
 export const limitOf = r => r.limit ?? GOAL_MIN;
 export const needKmh = r => 600 / limitOf(r);  // 제한시간 안에 10km를 가는 시속
 
@@ -62,6 +65,30 @@ export class StepDetector {
   }
 }
 
+// 뛸 때의 박자는 흔들림의 세기가 아니라 되풀이되는 간격으로 잰다. 살살 뛰거나 한쪽 발이 약해도 덜 세지 않는다
+export class Beat {
+  constructor() { this.log = []; this.spm = 0; this.at = -1e9; }
+  // 가속도 크기(중력 포함, m/s²)와 시각(ms)
+  push(mag, t) { this.log.push([t, mag]); while (t - this.log[0][0] > 3200) this.log.shift(); }
+  // 최근 3초의 분당 걸음. 105~205 안에서만 찾아 두 걸음을 한 걸음으로 보지 않는다
+  rate(now) {
+    if (now - this.at < 200) return this.spm;
+    this.at = now; const { log } = this, HZ = 50, n = Math.min(150, Math.floor((now - (log[0]?.[0] ?? now)) / 20)), v = [];
+    this.spm = 0; if (n < 90 || now - log[log.length - 1][0] > 500) return 0;
+    for (let i = 0, k = 0; i < n; i++) { // 센서마다 다른 간격을 1초 50번으로 맞춘다
+      const t = now - (n - 1 - i) * 20; while (k < log.length - 2 && log[k + 1][0] < t) k++;
+      const [a, x] = log[k], [b, y] = log[k + 1]; v.push(x + (y - x) * Math.max(0, Math.min(1, (t - a) / (b - a || 1))));
+    }
+    const spread = p => { const m = p.reduce((a, b) => a + b) / p.length; return Math.sqrt(p.reduce((a, b) => a + (b - m) ** 2, 0) / p.length); };
+    if (spread(v.slice(-50)) < .3) return 0; // 멈췄다
+    const m = v.reduce((a, b) => a + b) / n, x = v.map((a, i) => ((v[i - 1] ?? a) + 2 * a + (v[i + 1] ?? a)) / 4 - m), like = L => { let q = 0, a = 0, b = 0; for (let i = L; i < n; i++) { q += x[i] * x[i - L]; a += x[i] ** 2; b += x[i - L] ** 2; } return q / Math.sqrt(a * b || 1); };
+    const from = Math.floor(60 * HZ / 205), r = []; for (let L = from - 1; L <= Math.ceil(60 * HZ / 105) + 1; L++) { const one = like(L); r.push(one > .2 ? one + like(2 * L) : 0); } // 한 걸음 뒤와 두 걸음 뒤(같은 발)를 함께 본다
+    let best = 0; for (let i = 1; i < r.length - 1; i++) if (r[i] >= r[i - 1] && r[i] >= r[i + 1] && r[i] > (best ? r[best] : .6)) best = i;
+    if (!best) return 0;
+    const [a, b, c] = [r[best - 1], r[best], r[best + 1]];
+    return this.spm = 60 * HZ / (from - 1 + best + ((a - c) / (2 * (a - 2 * b + c)) || 0));
+  }
+}
 export function cadence(times, now) {
   const recent = times.filter(t => now - t < 3000);
   if (recent.length < 2 || now - recent[recent.length - 1] > 1200) return 0;

@@ -198,8 +198,8 @@ def said(r):
 
 LABEL = dict(open="접수 중", extra="추가 접수 중", closed="접수일 지남", notyet="다음 접수 안내 전", unverified="공식 확인 못함")
 SPAN = f"{full(W[0])} 주부터 {day(W[-1])} 주까지"
-SOURCE = (f'<p class="src">출처: <a href="{Q_URL}">GenRank.com</a>, “{h(ans["question"])}” 질문의 답변 {total}개. '
-          f'측정 주는 {SPAN}, 접수 상태는 {full(info["checked"])}에 공식 홈페이지에서 확인했습니다.</p>')
+SOURCE = (f'<p class="src">출처: <a href="{Q_URL}">GenRank.com</a> 답변 {total}개, 측정 주 {SPAN}. '
+          f'접수 상태는 {full(info["checked"])}에 공식 홈페이지에서 확인했습니다.</p>')
 QID = {"sports-best-general-6": "first-10k", "sports-best-general-5": "famous"}
 STALE = f'<p class="stale" data-checked="{info["checked"]}" hidden></p>'
 
@@ -224,15 +224,14 @@ def page(path, title, desc, body, og, depth=0, extra=""):
 <title>{h(title)}</title>
 <meta name="description" content="{h(desc)}">
 <link rel="canonical" href="{url}">
-<meta property="og:title" content="{h(title)}">
+<meta property="og:title" content="{h(title.split(" | ")[0])}">
 <meta property="og:description" content="{h(desc)}">
 <meta property="og:image" content="{SITE}/og/{og}.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{up}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;display=swap">
 <link rel="stylesheet" href="{up}style.css">
-{f"<style>{chr(10)}{PHONE}{chr(10)}</style>" if path == "" else ""}
-{extra}</head>
+{f"<style>{PHONE}</style>" if path == "" else ""}{extra}</head>
 <body>
 {body}
 </body>
@@ -255,13 +254,13 @@ def state(r):
 def item(r):
     late = f' 접수일이 지난 뒤에도 답변 {r["late"]}개에 나왔습니다.' if r["late"] else ""
     return (f'<li><div class="t"><a class="nm" href="race/{r["id"]}/">{h(r["name"])}</a>{state(r)}</div>'
-            f'<p>{h(r["note"])} AI 답변 {total}개 중 {r["answers"]}개에 이름이 나왔습니다.{late} {said(r)} '
+            f'<p>{h(r["note"])} AI 답변 {total}개 중 {r["answers"]}개에 나왔습니다.{late} {said(r)} '
             f'<a href="{r["genrank"]}">GenRank 원문</a></p></li>')
 
 
 def brief(r):
     return (f'<li><div class="t"><a class="nm" href="../../race/{r["id"]}/">{h(r["name"])}</a>{state(r)}</div>'
-            f'<p>AI 답변 {total}개 중 {r["answers"]}개에 나왔습니다. <a href="{r["genrank"]}">GenRank 원문</a></p></li>')
+            f'<p>AI 답변 {r["answers"]}개 <a href="{r["genrank"]}">GenRank 원문</a></p></li>')
 
 
 def group(title, states, item=item):
@@ -382,7 +381,7 @@ for r in races:
         if not who:
             continue
         gone = r["state"] == "closed" and w > r["closed"]
-        rows += (f'<tr{" class=late" if gone and who else ""}><th scope="row">{day(w)} 주</th><td>{h(", ".join(dict.fromkeys(who)))}</td>'
+        rows += (f'<tr{" class=late" if gone and who else ""}><th scope="row">{day(w)}</th><td>{h(", ".join(dict.fromkeys(who)))}</td>'
                  f'<td>{len(who)}/{len(weeks[w]["models"])}</td></tr>')
     if r["state"] == "closed":
         key = (f'{h(r["note"])} 그 뒤에도 AI 답변 <b>{r["late"]}개</b>에 이름이 나왔습니다.' if r["late"]
@@ -412,7 +411,10 @@ for r in races:
                 f'대회 {hi}개월 전은 {full(r["go"].isoformat())}이라 <b>{"마감 " + str(r["over"]) + "일 뒤입니다" if r["over"] > 0 else "마감까지 " + str(-r["over"]) + "일 남아 있습니다"}</b>. '
                 f'<a href="{g["url"]}">공식 접수 일정</a> <a href="../../when/">다른 대회와 견주기</a></p></section>')
     if r["said"]:
-        lines = "".join(f'<tr><th scope="row">{day(w)} 주</th><td>{h(who)}</td><td>{day(d)}</td></tr>' for w, who, d in reversed(r["said"]))
+        told_on = {}  # 같은 주에 같은 날짜를 말한 AI는 한 줄로 묶는다
+        for w, who, on in reversed(r["said"]):
+            told_on.setdefault((w, on), []).append(who)
+        lines = "".join(f'<tr><th scope="row">{day(w)}</th><td>{h(", ".join(who))}</td><td>{day(on)}</td></tr>' for (w, on), who in told_on.items())
         plan += (f'<section><h2>AI가 말한 마감일</h2><p>{said(r)}</p><div class="wide"><table><thead><tr><th scope="col">측정 주</th><th scope="col">AI</th><th scope="col">답한 날짜</th></tr></thead><tbody>{lines}</tbody></table></div></section>')
     looks = f' 두 질문에서 이 대회 이름이 나온 답변 {r["named"]}개 중 공식 홈페이지를 인용한 답변은 <a href="../../sources/">{r["looked"]}개</a>입니다.' if r["official"] and r["named"] else ""
     when = f'<p class="when">{full(r["date"])} 대회</p>' if r.get("date") else ""
@@ -436,7 +438,7 @@ for r in races:
             "open": f"{r['name']} 접수는 {full(r.get('deadline') or '2026-01-01')}까지입니다."}.get(r["state"], f"{r['name']}: {r['note']}")
     (d / "index.html").write_text(page(
         f"race/{r['id']}/", f"{r['name']} 접수 상태: {LABEL[r['state']]} | 접수 마감 추격전",
-        f"{desc} 최근 9주 AI 답변 {total}개 중 {r['answers']}개에 이름이 나왔습니다. 공식 페이지와 주별 기록을 함께 봅니다.",
+        f"{desc} 최근 9주 AI 답변 {total}개 중 {r['answers']}개에 나왔습니다.",
         body, r["id"], 2), encoding="utf-8")
 
 def write(path, *args):
@@ -532,7 +534,7 @@ write("c/sports-events/", f"스포츠 이벤트: 10km 마라톤 {len(races)}곳�
 for q in questions:
     n = sum(len(w["models"]) for w in q["weeks"].values())
     count = {r["id"]: sum(len(w["found"][r["id"]]) for w in q["weeks"].values()) for r in races}
-    rows = "".join(f'<li><div class="t"><a class="nm" href="../../race/{r["id"]}/">{h(r["name"])}</a>{state(r)}</div><p>답변 {n}개 중 {count[r["id"]]}개에 나왔습니다. <a href="{r["genrank"]}">GenRank 원문</a></p></li>'
+    rows = "".join(f'<li><div class="t"><a class="nm" href="../../race/{r["id"]}/">{h(r["name"])}</a>{state(r)}</div><p>답변 {count[r["id"]]}개 <a href="{r["genrank"]}">GenRank 원문</a></p></li>'
                    for r in sorted(races, key=lambda r: -count[r["id"]]) if count[r["id"]])
     mine = [t for t in told if t["q"] == q["slug"]]
     best = max(races, key=lambda r: count[r["id"]])
@@ -562,5 +564,5 @@ if told:
     .replace('href="style.css"', f'href="{SITE}/style.css"').replace('href="icon.svg"', f'href="{SITE}/icon.svg"'), encoding="utf-8")
 (DOCS / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
 (DOCS / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    "".join(f"<url><loc>{SITE}/{p}</loc><lastmod>{info['checked']}</lastmod></url>\n" for p in paths) + "</urlset>\n")
+    "".join(f"<url><loc>{SITE}/{p}</loc></url>\n" for p in paths) + "</urlset>\n")
 print(f"페이지 {len(paths)}개, 답변 {total}개, 접수일이 지난 대회가 나온 답변 {len(late_answers)}개")

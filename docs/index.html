@@ -13,8 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;display=swap">
 <link rel="stylesheet" href="style.css">
-<style>
-/* 폭과 높이에 따라 바뀌는 배치. 기본은 390px 휴대폰이고, 첫 HTML에 넣어 화면이 한 번에 자리를 잡게 한다. */
+<style>/* 폭과 높이에 따라 바뀌는 배치. 기본은 390px 휴대폰이고, 첫 HTML에 넣어 화면이 한 번에 자리를 잡게 한다. */
 @media (max-width:359px) { #fact { padding:6px 10px; font-size:13px; } #fact b { font-size:21px; } #slow b { font-size:19px; } #slow .th,#slow label { padding:0 4px; gap:3px; font-size:14px; } #aiBox table { font-size:13px; } #aiBox :is(th,td) { padding-right:3px; } .foot .alt { font-size:14px; } #sample div { gap:6px; } #sample b { font-size:18px; } #sample a { font-size:12px; } .sheet li { grid-template-columns:78px minmax(0,1fr); } .sheet .day b { font-size:37px; } }
 @media (max-height:700px) {
   .head { height:calc(100svh - 64px); min-height:470px; padding-top:8px; } .head h1 { font-size:16px; } #alarm { font-size:30px; margin:0 0 2px; } #lead { font-size:14px; line-height:1.35; } #mirror { margin-top:6px; min-height:150px; }
@@ -25,9 +24,7 @@
 @media (min-width:900px) {
   #intro { display:flex; } .head { flex:1; height:100vh; padding:28px 44px; } #alarm { font-size:60px; } #lead { font-size:19px; } #sample span { font-size:26px; } #sample b { font-size:32px; } #sample :is(p,a) { font-size:15px; }
   .foot { width:380px; padding:40px 32px 40px 0; align-content:center; } .foot .go { margin-inline:0; min-height:96px; font-size:34px; } #who { margin-top:24px; } .pick span { font-size:27px; }
-}
-</style>
-</head>
+}</style></head>
 <body>
 <main id="intro">
   <div class="head">
@@ -41,7 +38,8 @@
     <p id="notice" role="status">대회 정보를 불러오는 중입니다.</p>
     <button class="alt" id="retry" hidden>다시 불러오기</button>
     <button class="go" id="go" disabled>30초 걷고 30초 뛰기</button>
-    <button class="alt" id="goShow" disabled>뛰지 않고 예시로 보기</button>
+    <div class="two"><button class="alt" id="goShow" disabled>뛰지 않고 예시로 보기</button><button class="alt" id="goType" disabled>러닝머신 속도 넣기</button></div>
+    <form id="typeBox" hidden novalidate><label>걷기 <input id="typeW" type="number" inputmode="decimal" min="2" max="8" step="0.1"> km/h</label><label>뛰기 <input id="typeR" type="number" inputmode="decimal" min="4" max="20" step="0.1"> km/h</label><button>내 답 보기</button><p id="typeSay" role="status"></p></form>
     <div id="saved" hidden></div>
     <fieldset id="who" hidden>
       <legend>평소 어떤 AI에게 묻나요?</legend>
@@ -51,9 +49,7 @@
     <div class="two">
       <button class="alt" id="goOut" disabled>밖에서 재기</button>
       <button class="alt" id="goTap" disabled>버튼으로 하기</button>
-      <button class="alt" id="stepOpen" aria-expanded="false" aria-controls="stepBox">걸음 길이 70cm</button>
     </div>
-    <div id="stepBox" hidden><div class="pick" id="seg" role="group" aria-label="내 한 걸음 길이"></div></div>
     <p>제자리에서는 걸음 박자로 속도를 추정하고, 밖에서는 위치로 잽니다. 휴대폰을 꼭 쥐고, 밖에서는 주위를 살피세요. 버스는 제한시간으로 만든 그림이고 실제 회수차 운행은 대회마다 다릅니다. 움직임과 위치는 저장하거나 보내지 않습니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a>, 12월 27일 주까지 측정</p>
   </div>
 </main>
@@ -72,7 +68,7 @@
 </section>
 
 <main id="end" hidden>
-  <header><h1 id="title" tabindex="-1"></h1><p id="sum"></p><p id="mypace"></p></header>
+  <header><h1 id="title" tabindex="-1"></h1><p id="sum"></p><p id="mypace"></p><button class="alt" id="fix">속도 고치기</button></header>
   <section id="next"><h2>신청 전에 이렇게 물어보세요</h2><p id="ask"></p><div class="two"><button class="alt line" id="copyAsk">질문 복사하기</button><a class="alt line link" id="askAt" target="_blank" rel="noopener">공식 페이지</a></div><p id="more"></p></section>
   <section id="aiBox"><h2 id="aiTitle"></h2><blockquote id="aiSaid"></blockquote><p id="aiUsual"></p><div class="wide"><table class="ask"><thead><tr><th scope="col">대회</th><th scope="col">공식 제한</th><th scope="col">시간을 말한 답</th><th scope="col" id="aiMe"></th></tr></thead><tbody id="aiRows"></tbody></table></div><p class="src" id="aiSrc"></p></section>
   <section id="walkBox">
@@ -99,15 +95,15 @@
 <p class="src">출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com 질문 원문</a>, 질문 두 개의 답변 126개, 측정 주는 2026년 11월 1일 주부터 12월 27일 주까지. <a href="sources/">대회별로 보기</a></p>
 <p>접수가 대회 2~3개월 전에 열린다고 한 답변도 6개 있었습니다. 그때 가면 확인한 9곳 중 6곳은 정규 접수가 끝났습니다. <a href="when/">공식 날짜와 맞대어 보기</a></p>
 <p class="stale" data-checked="2026-12-30" hidden></p>
-<section><h2>지금 신청할 수 있는 대회</h2><ul class="rows"><li><div class="t"><a class="nm" href="race/bucheon/">부천국제10km</a><span class="state open" data-deadline="2027-01-06T16:00:00+09:00">1월 6일 16시 마감</span></div><p>10,000명 선착순이라 먼저 끝날 수 있습니다. AI 답변 62개 중 17개에 이름이 나왔습니다. AI 답변 9개는 마감일을 1월 6일로 말했고, 공식 날짜와 같습니다. <a href="https://www.genrank.com/ko-kr/e/부천국제10km로드레이스">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/polar/">북극곰 마라톤</a><span class="state open" data-deadline="2027-01-17T23:59:00+09:00">1월 17일 23시 59분 마감</span></div><p>조기 마감될 수 있습니다. AI 답변 62개 중 3개에 이름이 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/서울-북극곰-마라톤">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/incheon/">인천 K-마라톤</a><span class="state extra">추가 접수 중</span></div><p>취소와 미입금으로 생긴 자리를 추가로 받고 있습니다. AI 답변 62개 중 2개에 이름이 나왔습니다. AI 답변 1개는 정규 접수 마감일을 11월 12일로 말했고, 공식 날짜와 같습니다. AI 답변 1개는 정규 접수 마감일을 11월 30일로 말했고, 공식 날짜는 11월 12일입니다. <a href="https://www.genrank.com/ko-kr/e/인천-k-마라톤">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/dadaepo/">부산 다대포 마라톤</a><span class="state extra">추가 접수 중</span></div><p>추가 접수 중입니다. 남은 자리 수는 확인하지 못했습니다. AI 답변 62개 중 2개에 이름이 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/부산다대포마라톤">GenRank 원문</a></p></li></ul></section>
-<section><h2>이미 접수일이 지난 대회</h2><ul class="rows"><li><div class="t"><a class="nm" href="race/seoul/">서울마라톤 10km</a><span class="state closed">접수일 지남</span></div><p>본 접수일이 6월 3일이었습니다. 추가로 받는다는 공지는 찾지 못했습니다. AI 답변 62개 중 19개에 이름이 나왔습니다. 접수일이 지난 뒤에도 답변 19개에 나왔습니다. AI 답변 1개는 마감일을 6월 18일로 말했고, 공식 날짜는 6월 3일입니다. <a href="https://www.genrank.com/ko-kr/e/서울마라톤">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/daegu/">대구마라톤 10km</a><span class="state closed">접수일 지남</span></div><p>마지막 추가 접수가 12월 22일 하루였습니다. AI 답변 62개 중 6개에 이름이 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/대구마라톤">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/gijang/">기장바다마라톤</a><span class="state closed">접수일 지남</span></div><p>11월 4일에 모집 마감을 공지했습니다. AI 답변 62개 중 3개에 이름이 나왔습니다. 접수일이 지난 뒤에도 답변 3개에 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/제9회-오션뷰-기장바다마라톤">GenRank 원문</a></p></li></ul></section>
-<section><h2>다음 접수를 기다리는 대회</h2><ul class="rows"><li><div class="t"><a class="nm" href="race/gyeongju/">경주벚꽃마라톤</a><span class="state notyet" data-deadline="2027-01-07T23:59:00+09:00">1월 7일 10시 접수 시작</span></div><p>10km 신청은 1월 7일 하루 받습니다. 7,000명이 차면 바로 끝나고, 결제는 1월 11일부터 13일까지입니다. AI 답변 62개 중 8개에 이름이 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/경주-벚꽃마라톤">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/jtbc/">JTBC 서울마라톤</a><span class="state notyet">다음 접수 안내 전</span></div><p>2026년 대회가 끝났고 다음 접수 안내가 아직 없습니다. AI 답변 62개 중 21개에 이름이 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/jtbc-서울마라톤-마라톤-대회">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/chuncheon/">춘천마라톤</a><span class="state notyet">다음 접수 안내 전</span></div><p>2026년 대회가 끝났고 다음 접수 안내가 아직 없습니다. AI 답변 62개 중 3개에 이름이 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/춘천마라톤">GenRank 원문</a></p></li></ul></section>
-<section><h2>공식 확인을 못 한 대회</h2><ul class="rows"><li><div class="t"><a class="nm" href="race/choco/">초코런</a><span class="state unverified">공식 확인 못함</span></div><p>공식 홈페이지에서 접수 기간을 확인하지 못해 추격 대상에서 뺐습니다. AI 답변 62개 중 7개에 이름이 나왔습니다. AI 답변 6개는 마감일을 1월 27일로 말했고, 공식 홈페이지에서는 확인하지 못했습니다. <a href="https://www.genrank.com/ko-kr/e/2027-초코런">GenRank 원문</a></p></li></ul></section>
+<section><h2>지금 신청할 수 있는 대회</h2><ul class="rows"><li><div class="t"><a class="nm" href="race/bucheon/">부천국제10km</a><span class="state open" data-deadline="2027-01-06T16:00:00+09:00">1월 6일 16시 마감</span></div><p>10,000명 선착순이라 먼저 끝날 수 있습니다. AI 답변 62개 중 17개에 나왔습니다. AI 답변 9개는 마감일을 1월 6일로 말했고, 공식 날짜와 같습니다. <a href="https://www.genrank.com/ko-kr/e/부천국제10km로드레이스">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/polar/">북극곰 마라톤</a><span class="state open" data-deadline="2027-01-17T23:59:00+09:00">1월 17일 23시 59분 마감</span></div><p>조기 마감될 수 있습니다. AI 답변 62개 중 3개에 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/서울-북극곰-마라톤">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/incheon/">인천 K-마라톤</a><span class="state extra">추가 접수 중</span></div><p>취소와 미입금으로 생긴 자리를 추가로 받고 있습니다. AI 답변 62개 중 2개에 나왔습니다. AI 답변 1개는 정규 접수 마감일을 11월 12일로 말했고, 공식 날짜와 같습니다. AI 답변 1개는 정규 접수 마감일을 11월 30일로 말했고, 공식 날짜는 11월 12일입니다. <a href="https://www.genrank.com/ko-kr/e/인천-k-마라톤">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/dadaepo/">부산 다대포 마라톤</a><span class="state extra">추가 접수 중</span></div><p>추가 접수 중입니다. 남은 자리 수는 확인하지 못했습니다. AI 답변 62개 중 2개에 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/부산다대포마라톤">GenRank 원문</a></p></li></ul></section>
+<section><h2>이미 접수일이 지난 대회</h2><ul class="rows"><li><div class="t"><a class="nm" href="race/seoul/">서울마라톤 10km</a><span class="state closed">접수일 지남</span></div><p>본 접수일이 6월 3일이었습니다. 추가로 받는다는 공지는 찾지 못했습니다. AI 답변 62개 중 19개에 나왔습니다. 접수일이 지난 뒤에도 답변 19개에 나왔습니다. AI 답변 1개는 마감일을 6월 18일로 말했고, 공식 날짜는 6월 3일입니다. <a href="https://www.genrank.com/ko-kr/e/서울마라톤">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/daegu/">대구마라톤 10km</a><span class="state closed">접수일 지남</span></div><p>마지막 추가 접수가 12월 22일 하루였습니다. AI 답변 62개 중 6개에 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/대구마라톤">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/gijang/">기장바다마라톤</a><span class="state closed">접수일 지남</span></div><p>11월 4일에 모집 마감을 공지했습니다. AI 답변 62개 중 3개에 나왔습니다. 접수일이 지난 뒤에도 답변 3개에 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/제9회-오션뷰-기장바다마라톤">GenRank 원문</a></p></li></ul></section>
+<section><h2>다음 접수를 기다리는 대회</h2><ul class="rows"><li><div class="t"><a class="nm" href="race/gyeongju/">경주벚꽃마라톤</a><span class="state notyet" data-deadline="2027-01-07T23:59:00+09:00">1월 7일 10시 접수 시작</span></div><p>10km 신청은 1월 7일 하루 받습니다. 7,000명이 차면 바로 끝나고, 결제는 1월 11일부터 13일까지입니다. AI 답변 62개 중 8개에 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/경주-벚꽃마라톤">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/jtbc/">JTBC 서울마라톤</a><span class="state notyet">다음 접수 안내 전</span></div><p>2026년 대회가 끝났고 다음 접수 안내가 아직 없습니다. AI 답변 62개 중 21개에 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/jtbc-서울마라톤-마라톤-대회">GenRank 원문</a></p></li><li><div class="t"><a class="nm" href="race/chuncheon/">춘천마라톤</a><span class="state notyet">다음 접수 안내 전</span></div><p>2026년 대회가 끝났고 다음 접수 안내가 아직 없습니다. AI 답변 62개 중 3개에 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/춘천마라톤">GenRank 원문</a></p></li></ul></section>
+<section><h2>공식 확인을 못 한 대회</h2><ul class="rows"><li><div class="t"><a class="nm" href="race/choco/">초코런</a><span class="state unverified">공식 확인 못함</span></div><p>공식 홈페이지에서 접수 기간을 확인하지 못해 추격 대상에서 뺐습니다. AI 답변 62개 중 7개에 나왔습니다. AI 답변 6개는 마감일을 1월 27일로 말했고, 공식 홈페이지에서는 확인하지 못했습니다. <a href="https://www.genrank.com/ko-kr/e/2027-초코런">GenRank 원문</a></p></li></ul></section>
 <section><h2>AI에게 한 질문</h2><ul class="rows"><li><a class="nm" href="q/first-10k/">러닝 초보가 나가기 좋은 10km 대회 추천해 줘</a><p>AI 답변 62개에 나온 대회와 접수 시기</p></li><li><a class="nm" href="q/famous/">국내 마라톤 대회 중에 유명한 거 뭐 있어?</a><p>AI 답변 64개에 나온 대회와 접수 시기</p></li></ul></section>
 <section><h2>어떻게 만들었나</h2>
 <p>AI가 어떤 대회를 답했는지, 접수가 언제 열리고 끝난다고 말했는지는 GenRank API로 받은 답변에서 코드로 뽑습니다. 그 날짜가 맞는지는 대회 공식 홈페이지를 하나씩 열어 확인했습니다. 이름이 나왔다는 뜻이지 대회의 질이나 인기를 뜻하지 않습니다. 한 주에 AI마다 답변 하나를 세므로 표본이 작습니다.</p>
 <p>걸어도 되는 거리는 걷기·뛰기 속도와 공식 제한시간으로 계산하고, 급수와 출발 대기 시간은 뺍니다. <a href="limit/">대회별 제한시간과 계산</a></p></section>
-<p class="src">출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a>, “러닝 초보가 나가기 좋은 10km 대회 추천해 줘” 질문의 답변 62개. 측정 주는 2026년 11월 1일 주부터 12월 27일 주까지, 접수 상태는 2026년 12월 30일에 공식 홈페이지에서 확인했습니다.</p>
+<p class="src">출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a> 답변 62개, 측정 주 2026년 11월 1일 주부터 12월 27일 주까지. 접수 상태는 2026년 12월 30일에 공식 홈페이지에서 확인했습니다.</p>
 <p class="src"><a href="c/sports-events/">스포츠 이벤트 카테고리의 접수 상태</a></p>
 </article>
 <noscript><p class="doc">추격 게임은 자바스크립트를 켜야 할 수 있습니다. 대회별 접수 상태는 위 목록에서 그대로 볼 수 있습니다.</p></noscript>

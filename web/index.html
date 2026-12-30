@@ -10,7 +10,8 @@
     <p id="notice" role="status">대회 정보를 불러오는 중입니다.</p>
     <button class="alt" id="retry" hidden>다시 불러오기</button>
     <button class="go" id="go" disabled>30초 걷고 30초 뛰기</button>
-    <button class="alt" id="goShow" disabled>뛰지 않고 예시로 보기</button>
+    <div class="two"><button class="alt" id="goShow" disabled>뛰지 않고 예시로 보기</button><button class="alt" id="goType" disabled>러닝머신 속도 넣기</button></div>
+    <form id="typeBox" hidden novalidate><label>걷기 <input id="typeW" type="number" inputmode="decimal" min="2" max="8" step="0.1"> km/h</label><label>뛰기 <input id="typeR" type="number" inputmode="decimal" min="4" max="20" step="0.1"> km/h</label><button>내 답 보기</button><p id="typeSay" role="status"></p></form>
     <div id="saved" hidden></div>
     <fieldset id="who" hidden>
       <legend>평소 어떤 AI에게 묻나요?</legend>
@@ -20,9 +21,7 @@
     <div class="two">
       <button class="alt" id="goOut" disabled>밖에서 재기</button>
       <button class="alt" id="goTap" disabled>버튼으로 하기</button>
-      <button class="alt" id="stepOpen" aria-expanded="false" aria-controls="stepBox">걸음 길이 70cm</button>
     </div>
-    <div id="stepBox" hidden><div class="pick" id="seg" role="group" aria-label="내 한 걸음 길이"></div></div>
     <p>제자리에서는 걸음 박자로 속도를 추정하고, 밖에서는 위치로 잽니다. 휴대폰을 꼭 쥐고, 밖에서는 주위를 살피세요. 버스는 제한시간으로 만든 그림이고 실제 회수차 운행은 대회마다 다릅니다. 움직임과 위치는 저장하거나 보내지 않습니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a>, {{week}} 주까지 측정</p>
   </div>
 </main>
@@ -41,7 +40,7 @@
 </section>
 
 <main id="end" hidden>
-  <header><h1 id="title" tabindex="-1"></h1><p id="sum"></p><p id="mypace"></p></header>
+  <header><h1 id="title" tabindex="-1"></h1><p id="sum"></p><p id="mypace"></p><button class="alt" id="fix">속도 고치기</button></header>
   <section id="next"><h2>신청 전에 이렇게 물어보세요</h2><p id="ask"></p><div class="two"><button class="alt line" id="copyAsk">질문 복사하기</button><a class="alt line link" id="askAt" target="_blank" rel="noopener">공식 페이지</a></div><p id="more"></p></section>
   <section id="aiBox"><h2 id="aiTitle"></h2><blockquote id="aiSaid"></blockquote><p id="aiUsual"></p><div class="wide"><table class="ask"><thead><tr><th scope="col">대회</th><th scope="col">공식 제한</th><th scope="col">시간을 말한 답</th><th scope="col" id="aiMe"></th></tr></thead><tbody id="aiRows"></tbody></table></div><p class="src" id="aiSrc"></p></section>
   <section id="walkBox">

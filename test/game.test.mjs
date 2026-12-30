@@ -75,3 +75,15 @@ test("걷고 싶은 거리에 필요한 속도는 걸어도 되는 거리와 맞
   }
   assert.equal(needRun(120, 10, 5), 0); assert.equal(needRun(90, 10, 5), Infinity);
 });
+
+const { Beat, speedOf } = await import("../docs/game.js");
+// 발마다 짧은 충격이 오는 뛰기. weak은 약한 발의 세기 비율
+const jog = (spm, amp, weak, hz = 60) => {
+  const d = new Beat(), got = []; let seed = 3; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5;
+  for (let i = 0; i < 20 * hz; i++) { const t = i / hz, k = Math.round(t * spm / 60), x = (t - k * 60 / spm) / .05; d.push(9.81 + amp * (k % 2 ? weak : 1) * Math.exp(-x * x) + rnd() * .5, t * 1000); const v = d.rate(t * 1000); if (t > 4) got.push(v); }
+  return got.sort((a, b) => a - b)[got.length >> 1];
+};
+test("살살 뛰거나 한쪽 발이 약해도 뛰는 박자를 5% 안에서 잰다", () => {
+  for (const spm of [130, 145, 160, 180]) for (const amp of [2, 4, 12]) for (const weak of [1, .6, .3]) for (const hz of [30, 60]) { const v = jog(spm, amp, weak, hz); assert.ok(Math.abs(v / spm - 1) < .05, `${spm} ${amp} ${weak} ${hz} ${v}`); }
+  assert.equal(jog(160, 0, 1), 0); assert.deepEqual([107, 120, 160].map(v => +speedOf(v).toFixed(1)), [4.5, 5, 8.1]);
+});

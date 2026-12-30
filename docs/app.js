@@ -1,4 +1,4 @@
-import { GOAL_MIN, RUN, StepDetector, WALK, cadence, down, fleet, gpsKmh, kmhOf, limitOf, mostWalk, needKmh, needRun, setup, slower, SLOW, tick } from "./game.js";
+import { Beat, GOAL_MIN, RUN, StepDetector, WALK, cadence, down, fleet, gpsKmh, limitOf, mostWalk, needKmh, needRun, setup, slower, SLOW, speedOf, stride, tick } from "./game.js";
 import { Engine, Mirror } from "./bus.js";
 import { Lanes, hm } from "./walk.js";
 import { DISPLAY, drawCard, status } from "./scene.js";
@@ -34,8 +34,8 @@ async function load() {
 }
 const data = await load();
 
-// 이 기기에만 남기는 기록: 고른 AI, 걸음 길이, 잡은 대회
-const store = { ai: "all", cm: 70, caught: [], mute: false };
+// 이 기기에만 남기는 기록: 고른 AI, 넣은 속도, 잡은 대회
+const store = { ai: "all", caught: [], mute: false };
 try { Object.assign(store, JSON.parse(localStorage.getItem("marathon-chase") ?? "{}")); } catch { /* 저장을 막은 브라우저에서는 기록 없이 쓴다 */ }
 const save = () => { try { localStorage.setItem("marathon-chase", JSON.stringify(store)); } catch { /* 위와 같음 */ } };
 const group = () => data.groups.find(g => g.id === store.ai);
@@ -50,7 +50,7 @@ function pick() {
 
 document.fonts?.load(`20px ${DISPLAY}`, document.body.textContent + JSON.stringify(data.races) + "내거울속버스는보이는것보다가까이있제한시간못찾음딱맞춰남기고완주미침").catch(() => {}); // 그림에 쓸 글자. 못 받으면 기본 글꼴로 그린다
 let view = "intro", s = pick();
-let steps = [], detector, mode, last = 0, clock = 0, began = 0, pace = 0, sayUntil = 0, sensorSeen, lock, me = null;
+let steps = [], detector, beat, mode, last = 0, clock = 0, began = 0, pace = 0, sayUntil = 0, sensorSeen, lock, me = null;
 let phase, sums, gps, watcher, waiting = false; // 걷기·뛰기 구간, 구간별 걸음, 위치 기록
 let buses = [], talk = null, talkUntil = 0, rest = 0, engine;
 const FIRST = 14; // 첫 화면에서 버스가 보이기 시작하는 거리(m)
@@ -71,7 +71,7 @@ function intro() {
   // 고른 AI가 걸어도 된다고 한 횟수로 거울 속 문장을 바꾼다
   if ($("fact")) { $("fact").firstChild.textContent = g && !g.walk ? `${g.label} 답변 ${g.total}개에는 걸어도 된다는 말이 없습니다.` : `${g ? g.label : "AI"} 답변 ${g ? g.total : data.total}개 중 ${g ? g.walk : data.walk.yes}개가 걸어도 된다고 했습니다.`; $("fact").children[1].textContent = `${g ? "모든 AI에서 " : ""}몇 km까지인지 말한 답은 ${data.walk.km}개`; }
   $("aiLine").textContent = `${g ? g.label : "AI"} 답변 ${g ? g.total : data.total}개 중 ${(g ? g.late : data.late) || "접수일이 지난 대회를 댄 답은 없습니다"}${(g ? g.late : data.late) ? "개가 접수일이 지난 대회를 댔습니다" : ""}. ${go}`;
-  $("go").disabled = $("goShow").disabled = $("goTap").disabled = $("goOut").disabled = !n; $("who").hidden = false;
+  $("go").disabled = $("goShow").disabled = $("goType").disabled = $("goTap").disabled = $("goOut").disabled = !n; $("who").hidden = false;
   const old = Math.floor((Date.now() - Date.parse(data.weeks[1] + "T00:00:00+09:00")) / 864e5) >= 14;
   notice(!n ? "다음 접수를 기다리는 대회를 아래 목록에서 보세요."
     : !data.update.ok || old ? `새 측정 주를 받지 못해 ${day(data.weeks[1])} 주 자료를 보여 줍니다. 접수 상태는 공식 페이지에서 확인하세요.` : "");
@@ -90,24 +90,15 @@ $("ai").append(...[{ id: "all", label: "전체" }, ...data.groups].map(g => {
   i.onchange = () => { store.ai = g.id; save(); intro(); }; l.append(i, el("span", g.label)); return l;
 }));
 
-// 실내에서는 걸음 박자에 이 길이를 곱해 속도를 추정한다
-let cm = [65, 70, 75, 80].includes(store.cm) ? store.cm : 70;
-function choose(v) { cm = v; $("stepOpen").textContent = `걸음 길이 ${cm}cm`; }
-$("seg").append(...[65, 70, 75, 80].map(v => {
-  const l = el("label"), i = el("input"); i.type = "radio"; i.name = "step"; i.value = v; i.checked = v === cm;
-  i.onchange = () => { choose(v); store.cm = v; save(); }; l.append(i, el("span", `${v}cm`)); return l;
-}));
-choose(cm);
 intro();
-$("stepOpen").onclick = () => { const b = $("stepBox"); b.hidden = !b.hidden; $("stepOpen").setAttribute("aria-expanded", String(!b.hidden)); };
 
 function step(now) { steps.push(now); if (steps.length > 40) steps.shift(); }
 addEventListener("devicemotion", e => {
   const a = e.accelerationIncludingGravity;
-  if (view !== "run" || !a || a.x === null) return;
+  if (view !== "run" || mode === "tap" || !a || a.x === null) return;
   sensorSeen = true;
   const now = performance.now();
-  if (detector.push(Math.hypot(a.x, a.y, a.z), now)) step(now);
+  const mag = Math.hypot(a.x, a.y, a.z); beat.push(mag, now); if (detector.push(mag, now)) step(now);
 });
 function say(text, ms = 1500) { $("say").textContent = text; sayUntil = performance.now() + ms; }
 
@@ -122,7 +113,7 @@ const locate = () => new Promise(ok => {
 });
 const tell = text => { say(text, 2200); navigator.vibrate?.([200, 80, 200]); try { const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; speechSynthesis.speak(u); } catch { /* 소리를 못 내면 글자와 진동만 쓴다 */ } };
 function enter(p) {
-  phase = p; steps = []; detector = new StepDetector(); if (p === "walk") detector.floor = 1; // 걸을 때는 흔들림이 작다
+  phase = p; steps = []; if (p === "walk") { detector = new StepDetector(); detector.floor = 1; beat = new Beat(); } // 걸을 때는 흔들림이 작다
   $("target").textContent = p === "walk" ? "km/h로 걷는 중" : "km/h로 뛰는 중";
   $("unit").textContent = p === "walk" ? "초 걷기" : "초 뛰기";
   if (p === "run" && mode !== "tap") tell("이제 뛰세요");
@@ -165,8 +156,8 @@ function frame(now) {
   }
   if (!waiting) {
     if (mode === "run" && !sensorSeen && s.time > 2) { mode = "tap"; s = { ...pick() }; $("tap").hidden = false; enter("run"); say("버튼으로 합니다"); }
-    const spm = cadence(steps, now), here = gps[gps.length - 1], fresh = mode === "out" && here?.v !== null && here && s.time - here.t < 4;
-    const kmh = fresh ? here.v * 3.6 : kmhOf(Math.round(spm), cm), into = phase === "walk" || mode === "tap" ? s.time : s.time - WALK;
+    const spm = phase === "run" && mode !== "tap" ? beat.rate(now) : cadence(steps, now), here = gps[gps.length - 1], fresh = mode === "out" && here?.v !== null && here && s.time - here.t < 4;
+    const kmh = fresh ? here.v * 3.6 : speedOf(Math.round(spm)), into = phase === "walk" || mode === "tap" ? s.time : s.time - WALK;
     pace += (kmh - pace) * Math.min(1, dt * 4);
     if (spm && into > 3) { sums[phase][0] += spm * dt; sums[phase][1] += dt; }
     const { pass, back } = tick(s, Math.abs(pace - kmh) < .05 ? kmh : pace, dt), on = l => l.filter(r => buses.includes(r));
@@ -192,13 +183,14 @@ function frame(now) {
   road.draw({ dist: s.distance, pace, clock, dt, full: true, talk, top: 112 });
 }
 
+const rateOf = p => sums[p][0] / sums[p][1]; // 그 구간의 분당 걸음
 // 두 구간을 다 쟀을 때만 속도를 돌려준다. 위치가 고르지 않으면 걸음으로 추정한다
 function measure() {
   if (mode === "tap" || s.time < WALK + RUN - .1) return null;
   const w = gpsKmh(gps, 6, WALK), r = gpsKmh(gps, WALK + 6, WALK + RUN);
   if (w && r) return { w, r, how: "gps" };
   if (sums.walk[1] < 8 || sums.run[1] < 8) return null;
-  return { w: kmhOf(sums.walk[0] / sums.walk[1], cm), r: kmhOf(sums.run[0] / sums.run[1], cm), how: "step" };
+  return { w: speedOf(rateOf("walk")), r: speedOf(rateOf("run")), how: "step", cm: ["walk", "run"].map(p => Math.round(stride(rateOf(p)))) };
 }
 const EXAMPLE = { w: 5, r: 8 };
 let ex = false; // 뛰지 않고 예시 속도로 보는 중
@@ -244,9 +236,9 @@ function showWalk(list) {
   $("walkBox").hidden = !list.length; if (!list.length) return;
   const who = me ?? EXAMPLE; shown = list;
   $("walkTitle").textContent = me && !ex ? "10km를 뛰면 얼마나 느려질까요?" : "휴대폰으로 재면 내 답이 나옵니다";
-  $("walkText").textContent = `${me && !ex ? "" : `시속 ${who.w}km로 걷고 ${who.r}km로 뛰는 사람의 예시입니다. `}30초는 지치기 전이라 10km 평균보다 빠르기 쉽습니다. 얼마나 느려질지는 사람마다 달라 네 가지를 모두 계산했습니다. 하나를 고르고 걷는 거리를 끌어 보세요.`;
+  $("walkText").textContent = `${me && !ex ? "" : `시속 ${who.w}km로 걷고 ${who.r}km로 뛰는 사람의 예시입니다. `}${me?.how === "typed" ? "10km를 다 뛰면 평소 속도보다 느려지기 쉽습니다." : "30초는 지치기 전이라 10km 평균보다 빠르기 쉽습니다."} 얼마나 느려질지는 사람마다 달라 네 가지를 모두 계산했습니다. 하나를 고르고 걷는 거리를 끌어 보세요.`;
   const cols = `minmax(0,1.25fr) repeat(${list.length},minmax(0,1fr))`, head = el("legend"), top = el("div", null, "th"); head.textContent = "10km 평균 속도마다 걸어도 되는 거리";
-  top.style.gridTemplateColumns = cols; top.setAttribute("aria-hidden", "true"); top.append(el("span", "30초 때보다"), ...list.map(r => el("span", r.short[0])));
+  top.style.gridTemplateColumns = cols; top.setAttribute("aria-hidden", "true"); top.append(el("span", `${me?.how === "typed" ? "이 속도" : "30초 때"}보다`), ...list.map(r => el("span", r.short[0])));
   $("slow").replaceChildren(head, top, ...SLOW.map(p => {
     const l = el("label"), i = el("input"), name = p ? `${p}% 느리면` : "그대로면", km = list.map(r => short(kmOf(r, who, p)));
     i.type = "radio"; i.name = "slow"; i.checked = p === TIRED; i.onchange = () => tire(p); i.setAttribute("aria-label", `${name}: ${list.map((r, n) => `${r.name} ${km[n]}`).join(", ")}`);
@@ -261,7 +253,7 @@ function showAi(list) {
   // 접수가 끝났어도 남은 곳과 제한시간이 다르면 비교용으로 남긴다
   for (const r of s.gone) if (r.limit && !rows.some(x => x.limit === r.limit)) rows.push({ ...r, short: [`${r.short[0]}(마감)`] });
   for (const r of s.notyet) if (r.limit) rows.push({ ...r, short: [`${r.short[0]}(${day(r.start)}부터)`] }); // 곧 접수가 열리는 곳
-  $("aiUsual").hidden = !u; if (u) $("aiUsual").textContent = `${u.google ? "구글 계열 " : ""}AI 답변 ${u.n}개는 10km 제한시간이 보통 ${hm(u.lo)}~${hm(u.hi)}이라고 했습니다. ${TIRED}% 느려진 ${me && !ex ? "내" : "예시"} 속도에 넣으면 ${short(kmOf({ limit: u.lo }, me ?? EXAMPLE, TIRED))}에서 ${short(kmOf({ limit: u.hi }, me ?? EXAMPLE, TIRED))}까지 벌어집니다. 대회를 정해야 답이 하나로 나옵니다.`;
+  $("aiUsual").hidden = !u; if (u) { const [lo, hi] = [u.lo, u.hi].map(limit => short(kmOf({ limit }, me ?? EXAMPLE, TIRED))); $("aiUsual").textContent = `${u.google ? "구글 계열 " : ""}AI 답변 ${u.n}개는 10km 제한시간이 보통 ${hm(u.lo)}~${hm(u.hi)}이라고 했습니다. ${TIRED}% 느려진 ${me && !ex ? "내" : "예시"} 속도로는 ${lo === hi ? (lo === "늦음" ? "어느 쪽이든 늦습니다." : "어느 쪽이든 다 걸어도 됩니다.") : `${lo}에서 ${hi}까지 벌어집니다. 대회를 정해야 답이 하나로 나옵니다.`}`; }
   $("aiTitle").textContent = q ? "AI가 말한 “조금”은 몇 km일까" : "AI가 말하지 않은 숫자";
   $("aiSaid").hidden = !q; if (q) { const f = el("footer"); f.append(link(`${q.who}, ${day(q.week)} 주 답변`, data.questionUrl)); $("aiSaid").replaceChildren(el("p", `“${q.text}”`), f); }
   $("aiMe").textContent = me && !ex ? "내 답" : "예시";
@@ -275,9 +267,9 @@ function showAi(list) {
 }
 
 function finish(show) {
-  ex = show === true; me = ex ? EXAMPLE : measure(); view = "end"; waiting = false; if (watcher !== undefined) { navigator.geolocation.clearWatch(watcher); watcher = undefined; }
+  const typed = show?.how === "typed"; ex = show === true; me = ex ? EXAMPLE : typed ? show : measure(); view = "end"; waiting = false; if (watcher !== undefined) { navigator.geolocation.clearWatch(watcher); watcher = undefined; }
   document.body.classList.remove("play"); lock?.release().catch(() => {}); lock = null;
-  quiet(); const v = me ? me.r : sums.run[1] >= 8 ? kmhOf(sums.run[0] / sums.run[1], cm) : 0, got = s.open.filter(r => v >= needKmh(r)), miss = s.open.filter(r => v < needKmh(r)), names = got.map(r => r.name);
+  quiet(); const v = me ? me.r : sums.run[1] >= 8 ? speedOf(rateOf("run")) : 0, got = s.open.filter(r => v >= needKmh(r)), miss = s.open.filter(r => v < needKmh(r)), names = got.map(r => r.name);
   const list = buses;
   // 가장 크게 보여 줄 대회: 10% 느려져도 들어오는 곳 가운데 가장 빡빡한 곳. 없으면 지치지 않을 때로 찾는다
   const find = pct => me ? list.findIndex(r => kmOf(r, me, pct) >= 0) : -1, hard = find(TIRED), pct = hard < 0 ? 0 : TIRED, lead = hard < 0 ? find(0) : hard, top = list[lead], was = store.last;
@@ -285,9 +277,9 @@ function finish(show) {
   if (me && list.length) {
     const last = list[list.length - 1];
     if (lead < 0) $("title").textContent = "아직은 다 뛰어도 늦어요"; else if (!pct) $("title").textContent = "조금만 지쳐도 늦어요"; else $("title").replaceChildren(el("span", `${top.name}, 걸어도 되는 거리`), " ", el("b", short(kmOf(top, me, pct))));
-    $("sum").textContent = lead < 0 ? `제한시간이 가장 긴 ${last.name}도 시속 ${needKmh(last).toFixed(1)}km가 필요합니다.` : `${pct ? `30초 때보다 ${TIRED}% 느려진다고 본 답입니다. 지치지 않으면 ${short(kmOf(top, me, 0))}입니다.` : `30초 때보다 ${TIRED}% 느려지면 모두 늦습니다. 지치지 않으면 ${top.name}에서 ${short(kmOf(top, me, 0)).replace("전부", "10km 전부")} 걸어도 됩니다.`}${lead ? ` ${list.slice(0, lead).map(r => r.name).join(", ")}: ${pct ? `${TIRED}% 느려지면 ` : ""}다 뛰어도 늦음.` : ""}${!ex && was?.id === top.id ? ` 지난번 답은 ${was.km}였습니다.` : ""}`;
+    $("sum").textContent = lead < 0 ? `제한시간이 가장 긴 ${last.name}도 시속 ${needKmh(last).toFixed(1)}km가 필요합니다.` : `${pct ? `${typed ? "이 속도" : "30초 때"}보다 ${TIRED}% 느려진다고 본 답입니다. 지치지 않으면 ${short(kmOf(top, me, 0))}입니다.` : `${typed ? "이 속도" : "30초 때"}보다 ${TIRED}% 느려지면 모두 늦습니다. 지치지 않으면 ${top.name}에서 ${short(kmOf(top, me, 0)).replace("전부", "10km 전부")} 걸어도 됩니다.`}${lead ? ` ${list.slice(0, lead).map(r => r.name).join(", ")}: ${pct ? `${TIRED}% 느려지면 ` : ""}다 뛰어도 늦음.` : ""}${!ex && was?.id === top.id ? ` 지난번 답은 ${was.km}였습니다.` : ""}`;
     if (!ex && lead >= 0) store.last = { id: top.id, name: top.name, km: pct ? short(kmOf(top, me, pct)) : "지치면 늦음" };
-    $("mypace").replaceChildren(el("b", `걷기 ${me.w.toFixed(1)} · 뛰기 ${me.r.toFixed(1)}km/h`), ex ? "이 속도로 걷고 뛰는 사람의 예시입니다. 30초씩 재면 내 답이 나옵니다." : me.how === "gps" ? "위치로 30초씩 잰 속도라 오차가 있습니다." : `30초씩 잰 걸음 박자에 한 걸음 ${cm}cm를 곱한 추정입니다.`);
+    $("mypace").replaceChildren(el("b", `걷기 ${me.w.toFixed(1)} · 뛰기 ${me.r.toFixed(1)}km/h`), ex ? "이 속도로 걷고 뛰는 사람의 예시입니다. 30초씩 재면 내 답이 나옵니다." : me.how === "gps" ? "위치로 30초씩 잰 속도라 오차가 있습니다." : typed ? "직접 넣은 속도입니다." : `걸음 박자에 한 걸음 길이(걷기 ${me.cm?.[0]}cm, 뛰기 ${me.cm?.[1]}cm)를 곱한 추정입니다. 실제와 다르면 고치세요.`);
   } else {
     $("title").textContent = tried ? "아직 답이 없어요" : got.length ? `버스 ${got.length}대를 따돌렸어요` : "모두 따라잡혔어요";
     $("sum").textContent = tried ? `${WALK}초 걷고 ${RUN}초 뛰어야 내 속도와 걸어도 되는 거리가 나옵니다.` : got.length ? "마감 전에 공식 페이지에서 신청 상태를 확인하세요." : "버스보다 빠르게 눌러야 따돌립니다. 아래 대회는 아직 접수 중입니다.";
@@ -299,7 +291,7 @@ function finish(show) {
     $("ask").textContent = `“${top.name.replace(/ ?10km$/, "")} 10km 제한시간은 ${top.limit ? `${hm(top.limit)}이 맞나요? ` : ""}출발 신호부터 재나요, 제가 출발선을 지난 때부터 재나요?”`; $("askAt").href = top.official; $("copyAsk").textContent = "질문 복사하기";
     $("more").hidden = far === top || !pct; $("more").textContent = `더 걷고 싶으면 ${far.name}: ${TIRED}% 느려져도 ${short(kmOf(far, me, TIRED)).replace("전부", "10km 전부")}`;
   }
-  $("card").hidden = $("share").hidden = ex; $("again").textContent = ex ? "30초 걷고 30초 뛰기" : "다시 뛰기";
+  $("card").hidden = $("share").hidden = ex; $("fix").textContent = ex || !me ? "내 속도 넣기" : "속도 고치기"; $("fix").hidden = !me && mode === "tap"; $("typeBox").hidden = true; $("again").textContent = ex || !mode ? "30초 걷고 30초 뛰기" : "다시 뛰기";
   $("mypace").hidden = !me || !list.length;
   const card = me && lead >= 0 ? { head: `${top.name}, 내가 걸어도 되는 거리`, big: span(top, me).replace("다 걸어도 완주", "10km 전부"), note: `${TIRED}% 느려질 때부터 지치지 않을 때까지. 제한시간 ${hm(limitOf(top))}`, lines: list.map((r, i) => i === lead ? "" : `${r.name} ${span(r, me)}`).filter(Boolean) }
     : { head: "제한시간 버스를 따돌린 10km 대회", big: `${got.length}곳`, note: got.length ? "지금 신청되는 대회" : "다음엔 꼭 따돌릴게요", lines: names };
@@ -332,8 +324,17 @@ $("go").onclick = () => start("run");
 $("goOut").onclick = () => start("out");
 $("goTap").onclick = () => start("tap");
 $("goShow").onclick = () => { s = pick(); line(); $("intro").hidden = $("board").hidden = true; finish(true); };
-$("again").onclick = () => start(ex ? "run" : mode);
+$("again").onclick = () => start(ex || !mode ? "run" : mode);
 $("stop").onclick = () => finish();
+// 러닝머신에 뜬 속도처럼 이미 아는 속도를 넣는다. 결과에서는 잰 속도를 고치는 데 쓴다
+const typeAt = b => { const box = $("typeBox"), open = box.hidden || box.previousElementSibling !== b; b.after(box); box.hidden = !open; const v = me && !ex ? me : store.speed ?? EXAMPLE; $("typeW").value = v.w.toFixed(1); $("typeR").value = v.r.toFixed(1); $("typeSay").textContent = ""; if (open) box.scrollIntoView({ block: "nearest" }); };
+$("goType").onclick = () => { me = null; typeAt($("goType").parentNode); };
+$("fix").onclick = () => typeAt($("fix"));
+$("typeBox").onsubmit = e => {
+  e.preventDefault(); const w = +$("typeW").value, r = +$("typeR").value;
+  if (!(w >= 2 && w <= 8 && r >= 4 && r <= 20 && r > w)) { $("typeSay").textContent = "걷기는 2~8, 뛰기는 4~20 사이로 넣고, 뛰기를 더 빠르게 적어 주세요."; return; }
+  store.speed = { w, r }; if ($("end").hidden) { s = pick(); line(); } $("intro").hidden = $("board").hidden = true; finish({ w, r, how: "typed" });
+};
 $("copyAsk").onclick = async () => { try { await navigator.clipboard.writeText($("ask").textContent.slice(1, -1)); $("copyAsk").textContent = "복사했습니다"; } catch { $("copyAsk").textContent = "글을 길게 눌러 복사하세요"; } };
 $("mute").onclick = () => { store.mute = !store.mute; save(); mute(); };
 $("tap").addEventListener("pointerdown", () => step(performance.now()));
