@@ -23,12 +23,6 @@ export const down = km => Math.floor(km * 10 + 1e-9) / 10; // 넉넉하게 말�
 // 30초 속도로는 지치는 정도를 알 수 없어, 10km 평균이 이만큼(%) 느려질 때를 모두 보여 준다
 export const SLOW = [0, 5, 10, 15];
 export const slower = (me, pct) => ({ ...me, w: me.w * (1 - pct / 100), r: me.r * (1 - pct / 100) });
-// 뒤쪽 walk km를 걷기로 했을 때 출발 뒤 t분에 있는 곳(km)
-export function whereAt(t, walk, me) {
-  const h = t / 60, run = 10 - walk;
-  return Math.min(10, h * me.r <= run ? h * me.r : run + (h - run / me.r) * me.w);
-}
-
 // 위치 기록 [{t(초), lat, lon, acc(m), v(m/s 또는 null)}]에서 구간의 시속을 잰다. 믿기 어려우면 null
 export function gpsKmh(points, from, to) {
   const p = points.filter(x => x.t >= from && x.t <= to && x.acc <= 25), v = p.map(x => x.v).filter(x => x !== null && x >= 0).sort((a, b) => a - b);

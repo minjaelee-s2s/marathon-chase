@@ -1,37 +1,46 @@
-// 결과의 움직이는 그림: 같은 내가 여러 대회를 동시에 뛴다. 걷는 거리를 끌면 대회마다 완주와 시간 초과가 갈린다.
+// 결과 맨 위의 10km 길. 먼저 뛰다가 대회 표지판부터 걸으면 제한시간에 맞는다. 배번 그림에도 같은 길을 그린다.
 import { DISPLAY, Scene } from "./scene.js";
-import { limitOf, whereAt } from "./game.js";
+import { down } from "./game.js";
 
-const TEXT = '"Pretendard","Apple SD Gothic Neo",sans-serif', INK = "#10241a", GO = "#ffd426", STOP = "#c23a00";
+const INK = "#10241a", LANE = ["#ff7a45", "#ffd426", "#5bb8e6"], WIDE = 36;
 export const hm = min => { const m = Math.round(min); return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}`; };
 
-export class Lanes {
-  constructor(canvas) { this.sc = new Scene(canvas); this.at = 1e9; }
-  set(races, me) { this.races = races; this.me = me; this.end = Math.max(...races.map(limitOf)); this.sc.resize(); }
-  play(calm) { this.at = calm ? this.end : 0; }
-  // 뒤쪽 walk km를 걷는다. 움직이는 중이면 true
-  draw(walk, now, dt) {
-    const { sc, me, races } = this, { g, W, H } = sc, moving = this.at < this.end, t = this.at = Math.min(this.end, this.at + dt * 42);
-    const top = 158, bot = H - 18, yOf = km => bot - (bot - top) * km / 10, col = Math.min(W / races.length, 190), half = Math.min(50, col * .36), run = 10 - walk;
-    const text = (s, x, y, size, color, room, font = DISPLAY, weight = 400) => { g.font = `${weight} ${size}px ${font}`; const w = g.measureText(s).width; if (w > room) g.font = `${weight} ${size * room / w}px ${font}`; g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s, x, y); };
-    g.fillStyle = "#0b7a48"; g.fillRect(0, 0, W, H);
-    text(`출발하고 ${hm(t)}`, W / 2, 22, 24, GO, W - 30);
-    races.forEach((race, i) => {
-      const x = W / 2 + (i - (races.length - 1) / 2) * col, limit = limitOf(race), km = whereAt(Math.min(t, limit), walk, me), ok = km > 9.9999, over = t >= limit, shut = over && !ok;
-      g.fillStyle = "#fff"; g.fillRect(x - half - 4, top - 10, half * 2 + 8, H); g.fillStyle = INK; g.fillRect(x - half, top - 10, half * 2, H);
-      // 이어진 띠는 뛰는 구간, 끊어진 띠는 걷는 구간
-      g.fillStyle = "#f0541e"; g.fillRect(x - half, yOf(run), 9, yOf(0) - yOf(run));
-      g.fillStyle = GO; for (let k = run; k < 9.99; k += .4) g.fillRect(x - half, yOf(Math.min(10, k + .24)), 9, yOf(k) - yOf(Math.min(10, k + .24)));
-      for (let k = 2; k < 10; k += 2) { g.fillStyle = "#ffffff66"; g.fillRect(x + half - 10, yOf(k), 10, 2); text(String(k), x + half - 20, yOf(k) + 1, 14, "#ffffffb0", 20, TEXT, 600); }
-      if (shut) { g.fillStyle = STOP; g.fillRect(x - half, yOf(10), half * 2, yOf(km) - yOf(10)); }
-      for (let k = 0; k < 12; k++) for (let r = 0; r < 2; r++) { g.fillStyle = (k + r) % 2 ? INK : "#fff"; g.fillRect(x - half + k * half / 6, yOf(10) - 3 + r * 6, half / 6, 6); }
-      g.fillStyle = "#fff"; for (const e of [-half - 2, half - 2]) g.fillRect(x + e, 92, 4, top - 90);
-      sc.runner(x, yOf(km) + (ok ? 24 : 8), 66, moving && !ok && !over ? now / 1000 * (km > run ? 5 : 11.7) : 1.6);
-      g.fillStyle = shut ? STOP : "#fff"; g.fillRect(x - col / 2 + 4, 42, col - 8, 58);
-      const left = limit - (run / me.r + walk / me.w) * 60, short = Math.ceil((10 - km) * 10 - 1e-9) / 10;
-      text(race.name, x, 60, 22, shut ? "#fff" : INK, col - 18);
-      text(ok ? (left < 1 ? "딱 맞춰 완주" : `${hm(Math.floor(left))} 남기고 완주`) : shut ? `${short.toFixed(1)}km 못 미침` : `제한 ${hm(limit)}`, x, 85, 15, shut ? "#fff" : INK, col - 16, TEXT, 800);
-    });
-    return moving;
+// 길 위 km 지점의 좌표. r은 꺾이는 반지름이고, 0이면 곧은 길이다. y는 맨 아래 길의 높이
+function at(km, { x, y, w, r }) {
+  const s = w - 2 * r, turn = Math.PI * r; let d = km / 10 * (r ? 3 * s + 2 * turn : w);
+  if (!r || d <= s) return [x + r + d, y];
+  if ((d -= s) <= turn) return [x + r + s + Math.sin(d / r) * r, y - r + Math.cos(d / r) * r];
+  if ((d -= turn) <= s) return [x + r + s - d, y - 2 * r];
+  if ((d -= s) <= turn) return [x + r - Math.sin(d / r) * r, y - 3 * r + Math.cos(d / r) * r];
+  return [x + r + d - turn, y - 4 * r];
+}
+
+// stops: [{ name, lane, km }], km은 걸어도 되는 거리(늦으면 음수). me는 주자가 있는 곳(km)
+export function drawRoad(g, box, stops, me, phase) {
+  const line = (from, to, side, width, color, dash = []) => {
+    g.beginPath(); g.lineWidth = width; g.strokeStyle = color; g.setLineDash(dash);
+    for (let k = from; ; k = Math.min(to, k + .05)) {
+      const [x, y] = at(k, box), [a, b] = at(Math.max(0, k - .01), box), [c, d] = at(Math.min(10, k + .01), box), n = Math.hypot(c - a, d - b);
+      g.lineTo(x - (d - b) / n * side, y + (c - a) / n * side); if (k >= to) break;
+    }
+    g.stroke(); g.setLineDash([]);
+  };
+  const text = (s, x, y, size, color) => { g.font = `${size}px ${DISPLAY}`; g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s, x, y); };
+  line(0, 10, 0, WIDE + 6, "#fff"); line(0, 10, 0, WIDE, INK); line(0, 10, 0, 2, "#ffffffb0", [10, 9]);
+  const mid = (stops.length - 1) / 2, wide = WIDE / stops.length;
+  const set = stops.map((p, i) => ({ ...p, i, from: 10 - Math.max(0, Math.min(10, down(p.km))) })).sort((a, b) => a.from - b.from);
+  for (const p of set) if (p.from < 10) line(p.from, 10, (p.i - mid) * wide, wide - 2, LANE[p.lane]);
+  const [ex, ey] = at(10, box); // 결승선
+  for (let k = 0; k < 12; k++) { g.fillStyle = (k + (k >> 1)) % 2 ? INK : "#fff"; g.fillRect(ex + k % 2 * 6, ey - WIDE / 2 + (k >> 1) * 6, 6, 6); }
+  const low = WIDE / 2 + 15; text("출발", at(0, box)[0] + 14, box.y + low, 16, "#fff"); text("10km", ex - 10, ey + low, 16, "#fff");
+  let old, level = 0; const boards = [];
+  for (const p of set) {
+    const [x, y] = at(p.from, box), late = p.km < 0, say = `${p.name} ${late ? "시간 초과" : p.from === 0 ? "전부 걷기" : p.from === 10 ? "다 뛰기" : `${down(p.km).toFixed(1)}km 걷기`}`;
+    g.font = `16px ${DISPLAY}`; const w = g.measureText(say).width + 14, left = Math.max(box.x, Math.min(box.x + box.w - w, x - w / 2));
+    level = old && Math.abs(old.y - y) < 30 && left < old.right + 4 ? level + 1 : 0; old = { y, right: left + w };
+    const up = y - 67 - level * 25; g.fillStyle = "#fff"; g.fillRect(x - 1.5, up + 20, 3, y - up - 20);
+    boards.push(() => { g.fillStyle = late ? "#c23a00" : LANE[p.lane]; g.fillRect(left, up, w, 23); text(say, left + w / 2, up + 12, 16, late ? "#fff" : INK); });
   }
+  const [x, y] = at(me, box); Scene.prototype.runner.call({ g }, x, y + 12, 54, phase);
+  for (const draw of boards) draw(); // 기둥과 주자 위에 표지판을 얹는다
 }

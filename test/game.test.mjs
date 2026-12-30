@@ -37,7 +37,7 @@ test("마감일이 지나면 스스로 떠난 대회가 된다", () => {
 });
 test("서 있으면 모두 앞질러 간다", () => { const s = setup(races, now); for (let i = 0; i < 600; i++) tick(s, 0, 0.1); assert.ok(s.open.every(r => r.gap < 0)); });
 
-const { LEAD, mostWalk, down, needKmh, limitOf, kmhOf, gpsKmh, whereAt } = await import("../docs/game.js");
+const { LEAD, mostWalk, down, needKmh, limitOf, kmhOf, gpsKmh } = await import("../docs/game.js");
 test("버스와의 거리는 두 속도의 차이를 실제 m로 센 값이고, 앞지르고 다시 앞지른 때를 알린다", () => {
   const s = setup([{ name: "가", state: "open", limit: 90, date: "2027-03-07" }], now), r = s.open[0], from = r.gap; let at = 0, back = 0, t = 0;
   for (let i = 0; i < 300; i++) tick(s, 6, 1 / 30); assert.ok(Math.abs(r.gap - (from + (6 - 600 / 90) / 3.6 * 10)) < 1e-9);
@@ -56,7 +56,7 @@ test("걸어도 되는 거리는 제한시간 안이고 0.1km만 더 걸어도 �
     const km = mostWalk(limit, w, r), at = `${limit} ${w} ${r} ${km}`;
     if (km < 0) assert.ok(time(0, w, r) > limit, at);
     else if (km === 10) assert.ok(time(10, w, r) <= limit + 1e-6, at);
-    else { assert.ok(time(down(km), w, r) <= limit + 1e-6, at); assert.ok(time(down(km) + .11, w, r) > limit, at); assert.ok(whereAt(limit, down(km), { w, r }) >= 10 - 1e-6, at); }
+    else { assert.ok(time(down(km), w, r) <= limit + 1e-6, at); assert.ok(time(down(km) + .11, w, r) > limit, at); }
   }
   assert.deepEqual([90, 100, 120].map(m => down(mostWalk(m, 5, 8))), [3.3, 5.5, 10]); assert.equal(limitOf({}), 90); assert.equal(kmhOf(100, 100), 6);
 });
