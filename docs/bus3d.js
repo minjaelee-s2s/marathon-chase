@@ -89,7 +89,7 @@ export async function make3d(calm) {
     wet.offset.y = -dist / LOOP % 1 * -1; blur.material.opacity = calm ? 0 : Math.min(.42, pace / 8 * .3 + close * .18);
     draws.forEach(d => { d.bus.visible = d.low.visible = false; });
     buses.forEach(b => {
-      const i = b.lane, d = draws[i], x = (i - 1) * 3.1, z = -b.gap, show = b.gap > (i === 1 ? .35 : -11.5) && b.gap < 120, near = Math.max(0, 1 - b.gap / 12);
+      const i = b.lane, d = draws[i], x = (i - 1) * 3.1, z = i === 1 ? -b.gap - 2.3 * Math.exp(-Math.max(0, b.gap) / 2.5) : -b.gap, show = b.gap > (i === 1 ? 0 : -11.5) && b.gap < 120, near = Math.max(0, 1 - b.gap / 12);
       d.bus.visible = d.low.visible = show; d.bus.position.set(x, calm ? 0 : Math.sin(clock * 17 + i) * .008, z); d.low.position.set(x, 0, z);
       const blink = b.gap < 6 && b.gap > -1 && Math.floor(clock * 5) % 2 ? 1.5 : 1; for (const l of d.lamps) { l.scale.setScalar((1.3 + near * 1.3) * blink); l.material.opacity = .7 + near * .3; } d.beam.material.opacity = .22 + near * .25 * blink;
       for (const s of [-1, 1]) d.bus.userData[`w${s}`].rotation.z = .55 * Math.cos(clock * 2.6 + i) + s * .1;
