@@ -100,7 +100,8 @@ export function cadence(times, now) {
   return 60000 * (recent.length - 1) / (recent[recent.length - 1] - recent[0]);
 }
 
-const DAY = 86400000, START = 10, AHEAD = 6; // 버스가 출발하는 거리(m), 버스가 나보다 앞서갈 수 있는 거리(m)
+export const LEAD = 22; // 걷기 시작할 때 회수차가 뒤에 있는 거리(m)
+const DAY = 86400000, START = 10, AHEAD = 6, HOLD = 4; // 바로 뛸 때의 거리, 회수차가 나보다 앞서갈 수 있는 거리, 걷는 동안 회수차가 다가오는 한계(m)
 export function setup(races, now) {
   const open = [], gone = [], notyet = [];
   for (const r of races) {
@@ -122,12 +123,12 @@ export function setup(races, now) {
 }
 
 // 뒤쫓는 버스는 제한시간에 딱 맞는 시속으로 간다. gap은 내 뒤로 남은 실제 거리(m)이고, 0보다 작으면 버스가 앞질러 간 것이다.
-// 이번에 나를 앞지른 버스(pass)와 내가 다시 앞지른 버스(back)를 돌려준다.
-export function tick(s, kmh, dt) {
+// 걷는 동안(walking)에는 다가오기만 하고 앞지르지 않는다. 이번에 나를 앞지른 버스(pass)와 내가 다시 앞지른 버스(back)를 돌려준다.
+export function tick(s, kmh, dt, walking) {
   s.time += dt; s.distance += kmh / 3.6 * dt;
   const pass = [], back = [];
   for (const r of s.open) {
-    const was = r.gap; r.gap = Math.max(-AHEAD, was + (kmh - needKmh(r)) / 3.6 * dt);
+    const was = r.gap; r.gap = Math.max(walking ? HOLD : -AHEAD, was + (kmh - needKmh(r)) / 3.6 * dt);
     if (was > 0 && r.gap <= 0) pass.push(r); else if (was <= 0 && r.gap > 0) back.push(r);
   }
   return { pass, back };

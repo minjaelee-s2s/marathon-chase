@@ -37,13 +37,18 @@ test("마감일이 지나면 스스로 떠난 대회가 된다", () => {
 });
 test("서 있으면 모두 앞질러 간다", () => { const s = setup(races, now); for (let i = 0; i < 600; i++) tick(s, 0, 0.1); assert.ok(s.open.every(r => r.gap < 0)); });
 
-const { mostWalk, down, needKmh, limitOf, kmhOf, gpsKmh, whereAt } = await import("../docs/game.js");
+const { LEAD, mostWalk, down, needKmh, limitOf, kmhOf, gpsKmh, whereAt } = await import("../docs/game.js");
 test("버스와의 거리는 두 속도의 차이를 실제 m로 센 값이고, 앞지르고 다시 앞지른 때를 알린다", () => {
   const s = setup([{ name: "가", state: "open", limit: 90, date: "2027-03-07" }], now), r = s.open[0], from = r.gap; let at = 0, back = 0, t = 0;
   for (let i = 0; i < 300; i++) tick(s, 6, 1 / 30); assert.ok(Math.abs(r.gap - (from + (6 - 600 / 90) / 3.6 * 10)) < 1e-9);
   r.gap = from; for (let i = 0; i < 900; i++) { t += 1 / 30; if (tick(s, 5, 1 / 30).pass.length) at = t; } assert.ok(Math.abs(at - from / ((600 / 90 - 5) / 3.6)) < .1, String(at));
   for (let i = 0; i < 900; i++) if (tick(s, 8, 1 / 30).back.length) back++; assert.equal(back, 1);
   r.gap = 5; for (let i = 0; i < 900; i++) tick(s, needKmh(r), 1 / 30); assert.ok(Math.abs(r.gap - 5) < 1e-9);
+});
+test("걷는 동안에는 회수차가 다가오기만 하고, 뛸 때 느리면 앞지른다", () => {
+  const s = setup([{ name: "가", state: "open", limit: 90, date: "2027-03-07" }], now), r = s.open[0]; r.gap = LEAD; let n = 0;
+  for (let i = 0; i < 900; i++) n += tick(s, 1, 1 / 30, true).pass.length; assert.equal(n, 0); assert.ok(r.gap > 0 && r.gap < LEAD);
+  for (let i = 0; i < 900; i++) n += tick(s, 5, 1 / 30).pass.length; assert.equal(n, 1);
 });
 test("걸어도 되는 거리는 제한시간 안이고 0.1km만 더 걸어도 늦는다", () => {
   const time = (x, w, r) => (x / w + (10 - x) / r) * 60;

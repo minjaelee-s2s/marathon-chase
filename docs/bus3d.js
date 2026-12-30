@@ -1,7 +1,7 @@
 // 뒷거울 속 장면을 입체로 그린다: 해 뜨기 전 비 젖은 도로. 모형과 질감은 모두 코드로 만든다.
 // three.js(MIT)를 받지 못하면 null을 돌려주고, bus.js가 납작한 그림을 그대로 쓴다.
 import { DISPLAY } from "./scene.js";
-import { needKmh } from "./game.js";
+import { makeRunner } from "./runner.js";
 import { hm } from "./walk.js";
 
 export async function make3d(calm) {
@@ -23,16 +23,16 @@ export async function make3d(calm) {
 
   // 젖은 아스팔트: 뒤집힌 장면이 반투명한 길 아래로 비친다. 웅덩이일수록 더 투명하다
   const LOOP = 24, noise = (g, w, h, n, r, c) => { for (let i = 0; i < n; i++) { const x = rnd() * w, y = rnd() * h, s = r * (.3 + rnd()); for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const q = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, s); q.addColorStop(0, c); q.addColorStop(1, c.slice(0, 7) + "00"); g.fillStyle = q; g.fillRect(x + dx - s, y + dy - s, s * 2, s * 2); } } };
-  const wet = tex(256, 512, (g, w, h) => { g.fillStyle = "#e6e6e6"; g.fillRect(0, 0, w, h); noise(g, w, h, 30, 58, "#707070b0"); for (let i = 0; i < 9000; i++) { const v = 150 + rnd() * 105 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(rnd() * w, rnd() * h, 1.4, 1.4); } }, [1, 200 / LOOP]);
-  const road = add(new T.PlaneGeometry(10.4, 200), new T.MeshStandardMaterial({ color: 0x141b1a, roughness: .5, metalness: 0, alphaMap: wet, bumpMap: wet, bumpScale: 3, transparent: true }), 0, 0, -88); road.rotation.x = -Math.PI / 2; road.renderOrder = 2;
-  const under = add(new T.PlaneGeometry(10.4, 200), new T.MeshBasicMaterial({ color: 0x1c2524 }), 0, -14, -88); under.rotation.x = -Math.PI / 2;
+  const wet = tex(256, 512, (g, w, h) => { g.fillStyle = "#e6e6e6"; g.fillRect(0, 0, w, h); noise(g, w, h, 30, 58, "#707070b0"); for (let i = 0; i < 9000; i++) { const v = 150 + rnd() * 105 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(rnd() * w, rnd() * h, 1.4, 1.4); } }, [1, 400 / LOOP]);
+  const road = add(new T.PlaneGeometry(10.4, 400), new T.MeshStandardMaterial({ color: 0x141b1a, roughness: .5, metalness: 0, alphaMap: wet, bumpMap: wet, bumpScale: 3, transparent: true }), 0, 0, 12); road.rotation.x = -Math.PI / 2; road.renderOrder = 2;
+  const under = add(new T.PlaneGeometry(10.4, 400), new T.MeshBasicMaterial({ color: 0x1c2524 }), 0, -14, 12); under.rotation.x = -Math.PI / 2;
   // 빠를수록 길이 번진다
   const smear = tex(256, 64, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,236,200,${rnd() * .5})`; g.fillRect(rnd() * w, 0, .6 + rnd() * 2, h); } });
   const blur = add(new T.PlaneGeometry(10.4, 40), new T.MeshBasicMaterial({ map: smear, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }), 0, .02, -16); blur.rotation.x = -Math.PI / 2; blur.renderOrder = 4;
   const moving = []; // [물체, 간격, 개수에 따른 처음 자리]
   const line = new T.MeshBasicMaterial({ color: 0xc9d3cc }), lineGeo = new T.BoxGeometry(.13, .01, 3);
   for (const x of [-1.55, 1.55]) for (let i = 0; i < 17; i++) moving.push([add(lineGeo, line, x, .012, 0), 102, i * 6]);
-  const curb = new T.MeshStandardMaterial({ color: 0x68736c, roughness: .8 }); for (const s of [-1, 1]) { add(new T.BoxGeometry(.3, .2, 200), curb, s * 5.3, .06, -88); add(new T.BoxGeometry(9, .16, 200), new T.MeshStandardMaterial({ color: 0x232d29, roughness: .9 }), s * 9.9, .06, -88); }
+  const curb = new T.MeshStandardMaterial({ color: 0x68736c, roughness: .8 }); for (const s of [-1, 1]) { add(new T.BoxGeometry(.3, .2, 400), curb, s * 5.3, .06, 12); add(new T.BoxGeometry(9, .16, 400), new T.MeshStandardMaterial({ color: 0x232d29, roughness: .9 }), s * 9.9, .06, 12); }
 
   const glowTex = tex(128, 128, (g) => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, "#ffffff"], [.12, "#ffffffc0"], [.35, "#ffffff38"], [1, "#ffffff00"]].forEach(([p, c]) => q.addColorStop(p, c)); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
   const glow = (c, size, op, to, x, y, z, h = size) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: c, opacity: op, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); s.scale.set(size, h, 1); s.position.set(x, y, z); s.renderOrder = 5; to.add(s); return s; };
@@ -54,7 +54,7 @@ export async function make3d(calm) {
     add(slab(2.2, 1.2, .1, .14), glass, 0, 1.98, .05, bus); // 앞 유리
     for (const s of [-1, 1]) { add(new T.BoxGeometry(.02, .82, 8.6), glass, s * 1.225, 2.1, -4.9, bus); for (let k = 0; k < 6; k++) add(new T.BoxGeometry(.03, .82, .09), paint, s * 1.226, 2.1, -1.6 - k * 1.45, bus); }
     const sign = document.createElement("canvas"); sign.width = 512; sign.height = 104; const g2 = sign.getContext("2d"), st = color(new T.CanvasTexture(sign));
-    const letter = b => { g2.fillStyle = "#050807"; g2.fillRect(0, 0, 512, 104); g2.fillStyle = "#ffcf33"; g2.font = `400 82px ${DISPLAY}`; g2.textBaseline = "middle"; g2.textAlign = "left"; g2.fillText(b.short[0], 26, 56); g2.textAlign = "right"; g2.font = `400 60px ${DISPLAY}`; g2.fillText(`${needKmh(b).toFixed(1)}km/h`, 488, 57); g2.fillStyle = "#05080766"; for (let y = 0; y < 104; y += 4) g2.fillRect(0, y, 512, 1.3); st.needsUpdate = true; };
+    const letter = b => { g2.fillStyle = "#050807"; g2.fillRect(0, 0, 512, 104); g2.fillStyle = "#ffcf33"; g2.font = `400 82px ${DISPLAY}`; g2.textBaseline = "middle"; g2.textAlign = "left"; g2.fillText(b.short[0], 26, 56); g2.textAlign = "right"; g2.fillText("회수차", 488, 56); g2.fillStyle = "#05080766"; for (let y = 0; y < 104; y += 4) g2.fillRect(0, y, 512, 1.3); st.needsUpdate = true; };
     add(new T.PlaneGeometry(2.1, .43), new T.MeshBasicMaterial({ map: st, toneMapped: false }), 0, 2.83, .012, bus);
     add(new T.BoxGeometry(2.46, .26, .16), black, 0, .5, .04, bus); add(new T.BoxGeometry(1.5, .05, .04), chrome, 0, 1.12, .03, bus);
     const pc = document.createElement("canvas"); pc.width = 256; pc.height = 64; const g = pc.getContext("2d"), plate = color(new T.CanvasTexture(pc)), limit = b => { g.fillStyle = "#e9efe9"; g.fillRect(0, 0, 256, 64); g.fillStyle = "#10241a"; g.font = '800 38px "Apple SD Gothic Neo",sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b.limit ? `제한 ${hm(b.limit)}` : "제한시간 못 찾음", 128, 34, 240); plate.needsUpdate = true; }; add(new T.PlaneGeometry(.92, .23), new T.MeshBasicMaterial({ map: plate, color: 0xbfc7c1 }), 0, .87, .03, bus);
@@ -80,12 +80,14 @@ export async function make3d(calm) {
   const MIST = 150, mp = new Float32Array(MIST * 3), mist = Array.from({ length: MIST }, (_, i) => ({ b: i % 3, s: i % 2 ? 1 : -1, t: rnd(), a: rnd(), c: rnd() }));
   const mg = new T.BufferGeometry(); mg.setAttribute("position", new T.BufferAttribute(mp, 3)); const spray = new T.Points(mg, new T.PointsMaterial({ map: glowTex, color: 0xd8e2d8, size: .55, transparent: true, opacity: .2, depthWrite: false })); spray.frustumCulled = false; spray.renderOrder = 5; sc.add(spray);
 
+  const runner = makeRunner(T, sc), ahead = moving.map(([m]) => { const c = m.clone(); sc.add(c); return c; }); // 여는 장면에서만 보이는 앞쪽 길
   let cw = 0, ch = 0;
-  return { set(list) { buses = list; const paint = () => list.forEach(b => draws[b.lane].set(b)); paint(); document.fonts?.load(`82px "Do Hyeon"`, list.map(b => b.short[0]).join("")).then(paint, () => {}); }, draw(W, H, { dist, pace, clock }) {
+  return { set(list) { buses = list; const paint = () => list.forEach(b => draws[b.lane].set(b)); paint(); document.fonts?.load(`82px "Do Hyeon"`, list.map(b => b.short[0]).join("") + "회수차").then(paint, () => {}); }, draw(W, H, { dist, pace, clock, cut }) {
     if (cw !== W || ch !== H) { re.setSize(cw = W, ch = H, false); cam.aspect = W / H; cam.fov = Math.min(78, 2 * Math.atan(.52 / Math.min(1.1, W / H)) * 57.3); cam.updateProjectionMatrix(); }
     const close = Math.max(0, ...buses.map(b => b.gap > -3 ? 1 - Math.abs(b.gap) / 5 : 0)), quake = calm ? 0 : close * close * .035;
     cam.position.set(Math.sin(clock * 41) * quake + (calm ? 0 : Math.sin(dist * 2.24) * .02), 1.5 + Math.sin(clock * 53) * quake + (calm ? 0 : Math.abs(Math.sin(dist * 4.49)) * .05 * Math.min(1, pace / 6)), 0); cam.lookAt(0, 1.18, -10);
-    for (const [m, loop, at] of moving) m.position.z = 6 - (at + dist) % loop;
+    if (cut === undefined) runner.hide(); else runner.pose(cut, clock, cam);
+    moving.forEach(([m, loop, at], i) => { m.position.z = 6 - (at + dist) % loop; ahead[i].visible = cut < 5; ahead[i].position.copy(m.position).z += loop; });
     wet.offset.y = -dist / LOOP % 1 * -1; blur.material.opacity = calm ? 0 : Math.min(.42, pace / 8 * .3 + close * .18);
     draws.forEach(d => { d.bus.visible = d.low.visible = false; });
     buses.forEach(b => {
@@ -94,7 +96,7 @@ export async function make3d(calm) {
       const blink = b.gap < 6 && b.gap > -1 && Math.floor(clock * 5) % 2 ? 1.5 : 1; for (const l of d.lamps) { l.scale.setScalar((1.3 + near * 1.3) * blink); l.material.opacity = .7 + near * .3; } d.beam.material.opacity = .22 + near * .25 * blink;
       for (const s of [-1, 1]) d.bus.userData[`w${s}`].rotation.z = .55 * Math.cos(clock * 2.6 + i) + s * .1;
     });
-    seeds.forEach(([x, y, z, v], i) => { const h = 8 - (y + clock * v) % 8, k = i * 6; drops[k] = x; drops[k + 1] = h; drops[k + 2] = z; drops[k + 3] = x + .02; drops[k + 4] = h + .3; drops[k + 5] = z - .05 * Math.min(1, pace / 6); }); rg.attributes.position.needsUpdate = true;
+    seeds.forEach(([x, y, z, v], i) => { const h = 8 - (y + clock * v) % 8, k = i * 6; drops[k] = x; drops[k + 1] = h; if (cut < 5 && i % 2) z = -z; drops[k + 2] = z; drops[k + 3] = x + .02; drops[k + 4] = h + .3; drops[k + 5] = z - .05 * Math.min(1, pace / 6); }); rg.attributes.position.needsUpdate = true;
     mist.forEach((m, i) => { const b = buses.find(x => x.lane === m.b), t = (m.t + clock * 1.3) % 1; mp[i * 3] = (m.b - 1) * 3.1 + m.s * (1.15 + t * .5 + m.a * .2); mp[i * 3 + 1] = b && b.gap > -11 && b.gap < 60 ? .1 + t * (.35 + m.c * .5) : -50; mp[i * 3 + 2] = -(b?.gap ?? 0) - .2 - t * 1.6; }); mg.attributes.position.needsUpdate = true;
     re.render(sc, cam); return re.domElement;
   }, coarse() { // 느린 휴대폰에서는 덜 곱게 그린다

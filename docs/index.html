@@ -4,10 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>걸어도 완주: 첫 10km, 몇 km까지 걸어도 될까?</title>
-<meta name="description" content="AI 답변 62개 중 13개가 걸어도 된다고 했지만 몇 km인지 말한 답은 0개였습니다. 30초 걷고 30초 뛰면 대회마다 몇 km까지 걸어도 되는지 알려 줍니다. 지금 신청되는 10km 대회 4곳의 제한시간에 맞춰 버스가 쫓아옵니다.">
+<meta property="og:description" name="description" content="AI 답변 62개 중 13개가 걸어도 된다고 했지만 몇 km인지 말한 답은 0개였습니다. 30초 걷고 30초 뛰면 대회마다 몇 km까지 걸어도 되는지 알려 줍니다. 지금 신청되는 10km 대회 4곳의 제한시간에 맞춰 회수차가 쫓아옵니다.">
 <link rel="canonical" href="https://minjaelee-s2s.github.io/marathon-chase/">
 <meta property="og:title" content="걸어도 완주: 첫 10km, 몇 km까지 걸어도 될까?">
-<meta property="og:description" content="AI 답변 62개 중 13개가 걸어도 된다고 했지만 몇 km인지 말한 답은 0개였습니다. 30초 걷고 30초 뛰면 대회마다 몇 km까지 걸어도 되는지 알려 줍니다. 지금 신청되는 10km 대회 4곳의 제한시간에 맞춰 버스가 쫓아옵니다.">
 <meta property="og:image" content="https://minjaelee-s2s.github.io/marathon-chase/og/home.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -52,7 +51,7 @@
       <p><button class="alt" id="goOut" disabled>밖에서 재기</button><br>위치로 속도를 잽니다.</p>
       <p><button class="alt" id="goTap" disabled>버튼으로 하기</button><br>흔들림 센서가 없을 때 씁니다.</p>
     </div>
-    <p class="lines"><span>제자리에서는 걸음 박자로 속도를 추정하고, 밖에서는 위치로 잽니다.</span><span>휴대폰을 꼭 쥐고, 밖에서는 주위를 살피세요.</span><span>버스는 제한시간으로 만든 그림이며, 실제 회수차 운행은 대회마다 다릅니다.</span><span>움직임과 위치는 저장하거나 보내지 않습니다.</span></p>
+    <p class="lines"><span>제자리에서는 걸음 박자로 속도를 추정하고, 밖에서는 위치로 잽니다.</span><span>휴대폰을 꼭 쥐고, 밖에서는 주위를 살피세요.</span><span>화면 속 회수차는 제한시간으로 만든 그림이며, 실제 운행은 대회마다 다릅니다.</span><span>움직임과 위치는 저장하거나 보내지 않습니다.</span></p>
   </div>
 </main>
 
@@ -64,7 +63,7 @@
   </div>
   <div class="low">
     <p id="say" role="status"></p>
-    <ol id="slots" aria-label="버스와의 거리"></ol>
+    <ol id="slots" aria-label="회수차와의 거리"></ol>
     <button class="go" id="tap" hidden>계속 빠르게 누르기</button>
   </div>
 </section>
@@ -111,5 +110,4 @@
 <script type="module" src="app.js"></script>
 <script type="module" src="status.js"></script>
 
-</body>
 </html>

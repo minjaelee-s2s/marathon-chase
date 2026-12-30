@@ -225,10 +225,9 @@ def page(path, title, desc, body, og, depth=0, extra=""):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{h(title)}</title>
-<meta name="description" content="{h(desc)}">
+<meta property="og:description" name="description" content="{h(desc)}">
 <link rel="canonical" href="{url}">
 <meta property="og:title" content="{h(title.split(" | ")[0])}">
-<meta property="og:description" content="{h(desc)}">
 <meta property="og:image" content="{SITE}/og/{og}.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{up}icon.svg" type="image/svg+xml">
@@ -237,7 +236,6 @@ def page(path, title, desc, body, og, depth=0, extra=""):
 {f"<style>{PHONE}</style>" if path == "" else ""}{extra}</head>
 <body>
 {body}
-</body>
 </html>
 """
 
@@ -335,7 +333,7 @@ home = (home.replace("{{feed}}", FEED).replace("{{races}}", str(len(races))).rep
 {SOURCE}
 <p class="src"><a href="c/sports-events/">스포츠 이벤트 카테고리의 접수 상태</a></p>"""))
 
-KEEP = {"og", "style.css", "app.js", "game.js", "scene.js", "bus.js", "bus3d.js", "walk.js", "status.js", "icon.svg"}  # 직접 쓴 파일. 나머지는 이 코드가 만든다
+KEEP = {"og", "style.css", "app.js", "game.js", "scene.js", "bus.js", "bus3d.js", "runner.js", "walk.js", "status.js", "icon.svg"}  # 직접 쓴 파일. 나머지는 이 코드가 만든다
 if DOCS.exists():
     for x in DOCS.iterdir():
         if x.name not in KEEP:
@@ -349,7 +347,7 @@ data = dict(name=NAME, checked=info["checked"], update=update, groups=groups, la
 (DOCS / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 (DOCS / "index.html").write_text(page(
     "", f"{NAME}: 첫 10km, 몇 km까지 걸어도 될까?",
-    (f"AI 답변 {total}개 중 {walk_n}개가 걸어도 된다고 했지만 몇 km인지 말한 답은 {km_n}개였습니다. " if walk_n else "") + f"30초 걷고 30초 뛰면 대회마다 몇 km까지 걸어도 되는지 알려 줍니다. 지금 신청되는 10km 대회 {open_n}곳의 제한시간에 맞춰 버스가 쫓아옵니다.",
+    (f"AI 답변 {total}개 중 {walk_n}개가 걸어도 된다고 했지만 몇 km인지 말한 답은 {km_n}개였습니다. " if walk_n else "") + f"30초 걷고 30초 뛰면 대회마다 몇 km까지 걸어도 되는지 알려 줍니다. 지금 신청되는 10km 대회 {open_n}곳의 제한시간에 맞춰 회수차가 쫓아옵니다.",
     home, "home"), encoding="utf-8")
 
 
@@ -483,7 +481,7 @@ if told:
 <section><h2>“{lo}~{hi}개월 전”이라고 말한 AI 답변 {top}개 중 최근 {min(3, top)}개</h2><ul class="rows">{told_rows(top_rows)}</ul>
 <p>질문 두 개의 답변 {everything}개에서 “몇~몇 개월 전에 열린다”고 말한 문장을 코드로 찾았습니다.{miss_all} 마감 시기만 말한 답과 개월 수를 말하지 않은 답은 뺐습니다.</p></section>
 <section><h2>그래서 언제 볼까</h2><p>확인한 대회 가운데 가장 빠른 곳은 대회 {first["opens"]:.1f}개월 전에 열렸습니다. 나가고 싶은 대회가 정해져 있으면 대회 {int(first["opens"]) + 1}개월 전부터 공식 홈페이지를 보세요. {len(known)}곳만 확인했으므로 모든 대회에 맞는 기준은 아닙니다.</p>
-<a class="go link" href="../">지금 신청되는 {open_n}곳의 버스와 뛰어 보기</a></section>
+<a class="go link" href="../">지금 신청되는 {open_n}곳의 회수차와 뛰어 보기</a></section>
 <p class="src"><a href="{first["genrank"]}">GenRank에서 {h(first["name"])} 보기</a></p>
 </main>""", "when", 1)
 
@@ -517,7 +515,7 @@ if pages_n:
 <p>측정 주는 {SPAN}입니다. 이름을 댄 횟수를 누르면 GenRank.com의 그 대회 페이지가 열립니다. 모두 더하면 {named}번 중 {looked}번입니다. 한 답변이 대회 여러 곳을 대면 대회마다 한 번씩 셌습니다.</p></section>
 <section><h2>어떻게 셌나</h2><p>GenRank API가 답변마다 적어 둔 인용 주소(citations)를 코드로 나눴습니다. 대회 홈페이지는 이 서비스가 공식 주소를 확인한 {official_n}곳입니다. 다른 대회의 홈페이지는 그 밖의 사이트에 들어 있습니다. 네이버 블로그와 카페, 티스토리 같은 곳은 블로그·카페로 셌습니다. AI가 읽고도 인용으로 남기지 않은 페이지는 알 수 없고, 인용이 하나도 없는 답변도 {sum(not c["n"] for c in cites)}개 있습니다.</p></section>
 <section><h2>그래서 무엇을 하면 되나</h2><p>AI가 추천한 대회는 신청하기 전에 홈페이지를 직접 여세요. 여기 나온 대회는 모두 공식 신청 페이지로 이어집니다.</p>
-<a class="go link" href="../">지금 신청되는 {open_n}곳의 버스와 뛰어 보기</a></section>
+<a class="go link" href="../">지금 신청되는 {open_n}곳의 회수차와 뛰어 보기</a></section>
 <p class="src"><a href="{races[0]["genrank"]}">GenRank에서 {h(races[0]["name"])} 보기</a></p>
 </main>""", "sources", 1)
 
@@ -531,7 +529,7 @@ write("c/sports-events/", f"스포츠 이벤트: 10km 마라톤 {len(races)}곳�
 <section><h2>이 카테고리에서 AI에게 한 질문</h2><ul class="rows">{"".join(f'<li><a class="nm" href="../../q/{QID[q["slug"]]}/">{h(q["question"])}</a></li>' for q in questions)}</ul></section>
 {SOURCE}
 <p class="src"><a href="{CATEGORY}">GenRank 스포츠 이벤트 카테고리 원문</a></p>
-<a class="go link" href="../../">버스 보기</a>
+<a class="go link" href="../../">회수차 보기</a>
 </main><script type="module" src="../../status.js"></script>""", "c-sports-events", 2)
 
 for q in questions:
@@ -550,7 +548,7 @@ for q in questions:
 {f'<p class="src">칸 하나가 AI 답변 하나입니다. 주황 칸은 그 주에 이미 접수일이 지난 대회가 나온 답변 {len(late_answers)}개입니다. 주를 누르면 어떤 AI가 어떤 대회를 댔는지 나옵니다. 접수일이 지났다고 함께 알려 준 답변도 일부 들어 있습니다.</p>' if q is ans else ""}
 {f'<section><h2>접수가 언제 열린다고 했나</h2><p>개월 수로 말한 답은 {len(mine)}개입니다. <a href="../../when/">문장과 공식 날짜 보기</a></p></section>' if mine else ""}
 <p class="src">출처: <a href="{GR}/q/{q["slug"]}">GenRank.com 질문 원문</a>. 측정 주는 {SPAN}입니다. 접수 상태는 {full(info["checked"])}에 공식 홈페이지에서 확인했습니다. 이름이 나온 횟수는 대회의 질이나 인기를 뜻하지 않습니다.</p>
-<a class="go link" href="../../">지금 신청되는 {open_n}곳 버스 보기</a>
+<a class="go link" href="../../">지금 신청되는 {open_n}곳 회수차 보기</a>
 </main><script type="module" src="../../status.js"></script>""", "q-" + QID[q["slug"]], 2)
 
 if told:

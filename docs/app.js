@@ -1,5 +1,6 @@
-import { Beat, GOAL_MIN, RUN, StepDetector, WALK, cadence, down, fleet, gpsKmh, limitOf, mostWalk, needKmh, setup, slower, SLOW, speedOf, stride, tick } from "./game.js";
+import { Beat, GOAL_MIN, LEAD, RUN, StepDetector, WALK, cadence, down, fleet, gpsKmh, limitOf, mostWalk, needKmh, setup, slower, SLOW, speedOf, stride, tick } from "./game.js";
 import { Engine, Mirror } from "./bus.js";
+import { CUT, ease } from "./runner.js";
 import { Lanes, hm } from "./walk.js";
 import { DISPLAY, drawCard, status } from "./scene.js";
 
@@ -49,12 +50,13 @@ function pick() {
   return { ...setup(data.races, now), gone: mine.gone, notyet: mine.notyet, borrowed: true };
 }
 
-document.fonts?.load(`20px ${DISPLAY}`, document.body.textContent + JSON.stringify(data.races) + "내거울속버스는보이는것보다가까이있제한시간못찾음딱맞춰남기고완주미침").catch(() => {}); // 그림에 쓸 글자. 못 받으면 기본 글꼴로 그린다
+document.fonts?.load(`20px ${DISPLAY}`, document.body.textContent + JSON.stringify(data.races) + "10km를뛰는나제한시간에맞춘회수차가뒤쫓아옵니다:지금신청되는대회곳의보다늦은사람을태우못찾음딱춰남기고완주미침").catch(() => {}); // 그림에 쓸 글자. 못 받으면 기본 글꼴로 그린다
 let view = "intro", s = pick();
 let steps = [], detector, beat, mode, last = 0, clock = 0, began = 0, pace = 0, sayUntil = 0, sensorSeen, lock, me = null;
 let phase, sums, gps, watcher, waiting = false; // 걷기·뛰기 구간, 구간별 걸음, 위치 기록
+let cut = 0, ran = 0; // 여는 장면이 흐른 시간과 뛴 거리
 let buses = [], talk = null, talkUntil = 0, rest = 0, engine;
-const FIRST = 14; // 첫 화면에서 버스가 보이기 시작하는 거리(m)
+const FIRST = 14; // 첫 화면에서 회수차가 보이기 시작하는 거리(m)
 // 고른 AI의 대회로 버스를 세우고, 버스가 할 말도 그 AI의 답에서 고른다
 function line() { buses = fleet(s.open); for (const b of buses) b.say = b.why?.find(x => x.g === store.ai); road.set(buses); }
 const log = window.__sound; // 시연 영상의 소리를 만들 때만 소리가 난 때를 적는다
@@ -65,10 +67,10 @@ const quiet = () => { for (const i of [0, 1, 2]) engine?.set(i, 99); };
 
 // 고른 AI에 맞춰 첫 화면을 바꾼다
 function intro() {
-  s = pick(); line(); for (const b of buses) b.gap = calm ? 5 : FIRST;
+  s = pick(); line(); for (const b of buses) b.gap = calm ? 9 : FIRST;
   const g = group();
   const n = s.open.length;
-  const go = !n ? "지금 접수 중인 대회는 없습니다." : s.borrowed ? `이 AI가 댄 대회 중 지금 신청되는 곳은 없어, 다른 AI가 댄 ${n}곳의 버스가 옵니다.` : `지금 신청되는 곳은 ${n}곳입니다.`;
+  const go = !n ? "지금 접수 중인 대회는 없습니다." : s.borrowed ? `이 AI가 댄 대회 중 지금 신청되는 곳은 없어, 다른 AI가 댄 ${n}곳의 회수차가 옵니다.` : `지금 신청되는 곳은 ${n}곳입니다.`;
   const who = g ? g.label : "AI", sum = g ? g.total : data.total, yes = g ? g.walk : data.walk.yes, late = g ? g.late : data.late;
   lines("aiLine", yes ? `${who} 답변 ${sum}개 중 ${yes}개가 걸어도 된다고 했습니다.` : `${who} 답변 ${sum}개에는 걸어도 된다는 말이 없습니다.`, `${g ? "모든 AI에서 " : ""}몇 km까지인지 말한 답은 ${data.walk.km}개였습니다.`, late ? `${sum}개 중 ${late}개는 접수일이 지난 대회를 댔습니다.` : "접수일이 지난 대회를 댄 답은 없습니다.", go);
   $("aiLine").append("출처: ", link("GenRank.com", data.questionUrl), `, ${day(data.weeks[0])}~${day(data.weeks[1])} 주 측정`);
@@ -79,11 +81,11 @@ function intro() {
   // 다시 온 사람: 지난번 잡은 대회의 남은 날짜를 먼저 보여 준다
   const all = setup(data.races, Date.now()), last = store.last, mine = store.caught.map(id => all.open.find(r => r.id === id) ?? all.gone.find(r => r.id === id)).filter(Boolean);
   $("saved").hidden = !mine.length && !last;
-  $("saved").replaceChildren(...(last ? [el("strong", `지난번 답: ${last.name}, ${last.km}`)] : []), ...(mine.length ? [el("p", "지난번에 버스를 따돌린 대회")] : []), ...mine.map(r => {
+  $("saved").replaceChildren(...(last ? [el("strong", `지난번 답: ${last.name}, ${last.km}`)] : []), ...(mine.length ? [el("p", "지난번에 회수차를 따돌린 대회")] : []), ...mine.map(r => {
     const row = link("", r.official), over = r.daysAgo !== undefined;
     row.append(el("span", r.name), el("b", over ? "접수일 지남" : status(r), over ? "over" : "")); return row;
   }));
-  for (const a of document.querySelectorAll("#sample a")) { const b = buses.find(r => r.id === a.dataset.race); a.hidden = !b; if (b) a.className = `l${b.lane}`; } // 지금 오는 버스의 답만 남긴다
+  for (const a of document.querySelectorAll("#sample a")) { const b = buses.find(r => r.id === a.dataset.race); a.hidden = !b; if (b) a.className = `l${b.lane}`; } // 지금 오는 회수차의 답만 남긴다
   paint();
 }
 $("ai").append(...[{ id: "all", label: "전체" }, ...data.groups].map(g => {
@@ -114,7 +116,7 @@ const locate = () => new Promise(ok => {
 });
 const tell = text => { say(text, 2200); navigator.vibrate?.([200, 80, 200]); try { const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; speechSynthesis.speak(u); } catch { /* 소리를 못 내면 글자와 진동만 쓴다 */ } };
 function enter(p) {
-  phase = p; steps = []; if (p === "walk") { detector = new StepDetector(); detector.floor = 1; beat = new Beat(); } // 걸을 때는 흔들림이 작다
+  phase = p; steps = []; if (p === "walk") { detector = new StepDetector(); detector.floor = 1; beat = new Beat(); for (const r of s.open) r.gap = LEAD; } // 걸을 때는 흔들림이 작다
   $("target").textContent = p === "walk" ? "km/h로 걷는 중" : "km/h로 뛰는 중";
   $("unit").textContent = p === "walk" ? "초 걷기" : "초 뛰기";
   if (p === "run" && mode !== "tap") tell("이제 뛰세요");
@@ -130,9 +132,9 @@ async function start(want) {
   }
   s = pick(); sensorSeen = false; pace = 0; me = null; gps = []; sums = { walk: [0, 0], run: [0, 0] };
   line(); talk = null;
-  $("slots").replaceChildren(...buses.map(b => { const li = el("li", null, `l${b.lane}`); b.em = el("span"); li.append(el("b", b.short[0]), b.em); return li; }));
+  $("slots").replaceChildren(...buses.map(b => { const li = el("li", null, `l${b.lane}`); b.em = el("span"); li.append(el("b", b.name.replace(/ |(?=10km)/, "\n")), el("small", b.limit ? `제한 ${hm(b.limit)}` : "제한시간 모름"), b.em); return li; }));
   $("intro").hidden = $("end").hidden = $("board").hidden = true; document.body.classList.add("play");
-  $("slots").style.gridTemplateColumns = `repeat(${buses.length},1fr)`; $("run").prepend($("c")); $("run").hidden = false; $("tap").hidden = mode !== "tap";
+  $("slots").style.gridTemplateColumns = `repeat(${buses.length},minmax(0,1fr))`; $("run").prepend($("c")); $("run").hidden = false; $("tap").hidden = mode !== "tap";
   scrollTo(0, 0); road.resize();
   view = "run"; began = clock; enter(mode === "tap" ? "run" : "walk");
   navigator.wakeLock?.request("screen").then(l => { lock = l; }, () => {});
@@ -151,9 +153,10 @@ function frame(now) {
   if (view === "end") return demo(now, dt);
   if (view === "intro") {
     if (calm || document.hidden || $("c").getBoundingClientRect().bottom < 0) return;
-    for (const b of buses) b.gap -= needKmh(b) / 3.6 * dt * (b.gap < 0 ? 2.5 : 1); // 서 있으면 이만큼 빨리 따라잡힌다
+    const open = road.stage && cut < CUT; if (open) { if (!cut) for (const b of buses) b.gap = FIRST; cut += dt; ran += 3 * dt * (1 - ease(4, CUT, cut)); }
+    for (const b of buses) b.gap -= open ? dt : needKmh(b) / 3.6 * dt * (b.gap < 0 ? 2.5 : 1); // 서 있으면 이만큼 빨리 따라잡힌다
     if (buses[0] && buses.every(x => x.gap < -5) && (rest += dt) > 1.2) { rest = 0; for (const x of buses) x.gap = FIRST; }
-    return road.draw({ dist: 0, pace: 0, clock, dt });
+    return road.draw({ dist: ran, pace: 0, clock, dt, cut: open ? cut : undefined });
   }
   if (!waiting) {
     if (mode === "run" && !sensorSeen && s.time > 2) { mode = "tap"; s = { ...pick() }; $("tap").hidden = false; enter("run"); say("버튼으로 합니다"); }
@@ -161,14 +164,14 @@ function frame(now) {
     const kmh = fresh ? here.v * 3.6 : speedOf(Math.round(spm)), into = phase === "walk" || mode === "tap" ? s.time : s.time - WALK;
     pace += (kmh - pace) * Math.min(1, dt * 4);
     if (sure && into > 3) { sums[phase][0] += sure * dt; sums[phase][1] += dt; }
-    const { pass, back } = tick(s, Math.abs(pace - kmh) < .05 ? kmh : pace, dt), on = l => l.filter(r => buses.includes(r));
-    for (const b of on(pass)) { sound("horn", b.lane); talk = b; talkUntil = clock + 5; say(phase === "walk" ? `${b.short[0]} 버스가 앞질러 갑니다. 계속 걸으세요` : `${b.short[0]} 버스에 따라잡혔습니다`, 2600); navigator.vibrate?.([120, 60, 120]); }
-    for (const b of on(back)) { sound("ding"); say(`${b.short[0]} 버스를 다시 앞질렀습니다`, 2200); }
+    const { pass, back } = tick(s, Math.abs(pace - kmh) < .05 ? kmh : pace, dt, phase === "walk"), on = l => l.filter(r => buses.includes(r));
+    for (const b of on(pass)) { sound("horn", b.lane); talk = b; talkUntil = clock + 5; say(`${b.short[0]} 회수차에 따라잡혔습니다`, 2600); navigator.vibrate?.([120, 60, 120]); }
+    for (const b of on(back)) { sound("ding"); say(`${b.short[0]} 회수차를 다시 앞질렀습니다`, 2200); }
     const end = phase === "walk" ? WALK : mode === "tap" ? RUN : WALK + RUN;
     if (now > sayUntil) {
-      const next = buses.filter(b => pace < needKmh(b)).at(-1); // 지금 속도로 못 따돌리는 버스 가운데 가장 느린 것
-      const hint = phase === "walk" ? (kmh > 7.5 ? "아직 뛰지 말고 걸으세요" : kmh ? "평소처럼 걸으세요" : mode === "out" ? "걸으세요" : "제자리에서 걸으세요")
-        : !kmh ? (mode === "tap" ? "버튼을 계속 누르세요" : mode === "out" ? "뛰세요" : "제자리에서 뛰세요") : next ? `${next.short[0]} 버스는 시속 ${needKmh(next).toFixed(1)}km입니다` : buses.some(b => b.gap <= 0) ? "앞지른 버스를 따라잡는 중" : "모두 벌어지고 있습니다";
+      const next = buses.filter(b => pace < needKmh(b)).at(-1); // 지금 속도로 못 따돌리는 회수차 가운데 가장 느린 것
+      const hint = phase === "walk" ? (kmh > 7.5 ? "아직 뛰지 말고 걸으세요" : kmh ? "걷는 동안에는 잡히지 않습니다" : mode === "out" ? "걸으세요" : "제자리에서 걸으세요")
+        : !kmh ? (mode === "tap" ? "버튼을 계속 누르세요" : mode === "out" ? "뛰세요" : "제자리에서 뛰세요") : next ? `${next.short[0]} 회수차는 시속 ${needKmh(next).toFixed(1)}km입니다` : buses.some(b => b.gap <= 0) ? "앞지른 회수차를 따라잡는 중" : "모두 벌어지고 있습니다";
       if ($("say").textContent !== hint) $("say").textContent = hint;
     }
     $("left").textContent = Math.max(0, Math.ceil(end - s.time));
@@ -180,7 +183,8 @@ function frame(now) {
     const t = b.gap > 0 ? `${b.gap.toFixed(1)}m 뒤` : `${Math.max(.1, -b.gap).toFixed(1)}m 앞`; if (b.em.textContent !== t) { b.em.textContent = t; b.em.parentNode.classList.toggle("on", b.gap <= 0); }
     engine?.set(b.lane, b.gap); log?.push([clock, "set", b.lane, b.gap]);
   }
-  if (clock > talkUntil) talk = null;
+  const turn = phase === "run" && buses[Math.floor((s.time - (mode === "tap" ? 0 : WALK) - 3) / 8)]; // 뛰는 동안 회수차마다 한 번씩 AI의 추천 문장을 말한다
+  if (clock > talkUntil) talk = turn || null;
   road.draw({ dist: s.distance, pace, clock, dt, full: true, talk, top: 112 });
 }
 
@@ -282,8 +286,8 @@ function finish(show) {
     else { big("지금 속도는 모두 시간 초과입니다", "", "10km를 다 뛰어도 늦습니다"); lines("sum", "안 느려지고 다 뛰어도 제한시간을 넘깁니다.", `가장 여유 있는 곳: ${top.name}`, each(top), more); }
     if (!ex && ok) store.last = { id: top.id, name: top.name, km: a < 0 ? "느려지면 늦음" : short(a) };
   } else {
-    const all = s.time >= WALK + RUN - .1; $("title").textContent = tried ? all ? "걸음이 잘 안 재졌어요" : "아직 답이 없어요" : got.length ? `버스 ${got.length}대를 따돌렸어요` : "모두 따라잡혔어요";
-    lines("sum", ...(tried ? all ? [`걷기 ${Math.round(sums.walk[1])}초, 뛰기 ${Math.round(sums.run[1])}초만 재졌습니다.`, "8초씩은 넘어야 합니다.", "휴대폰을 손에 꼭 쥐고 다시 뛰거나, 아는 속도를 넣으세요."] : [`${WALK}초 걷고 ${RUN}초 뛰어야 답이 나옵니다.`] : [got.length ? "마감 전에 공식 페이지에서 신청 상태를 확인하세요." : "버스보다 빠르게 눌러야 따돌립니다."]));
+    const all = s.time >= WALK + RUN - .1; $("title").textContent = tried ? all ? "걸음이 잘 안 재졌어요" : "아직 답이 없어요" : got.length ? `회수차 ${got.length}대를 따돌렸어요` : "모두 따라잡혔어요";
+    lines("sum", ...(tried ? all ? [`걷기 ${Math.round(sums.walk[1])}초, 뛰기 ${Math.round(sums.run[1])}초만 재졌습니다.`, "8초씩은 넘어야 합니다.", "휴대폰을 손에 꼭 쥐고 다시 뛰거나, 아는 속도를 넣으세요."] : [`${WALK}초 걷고 ${RUN}초 뛰어야 답이 나옵니다.`] : [got.length ? "마감 전에 공식 페이지에서 신청 상태를 확인하세요." : "회수차보다 빠르게 눌러야 따돌립니다."]));
   }
   $("exGo").hidden = !ex; $("paceBox").hidden = ex || (!me && mode === "tap");
   $("paceTitle").textContent = typed ? "직접 넣은 속도로 계산했습니다" : "최근 3~5km 기록이 있나요?";
@@ -291,10 +295,10 @@ function finish(show) {
   $("next").hidden = !ok; if (ok) $("askAt").href = top.official; $("copyAsk").textContent = "질문 복사하기";
   $("card").hidden = $("share").hidden = ex; $("typeBox").hidden = true; $("again").textContent = mode === "tap" ? "다시 하기" : me && !ex ? "30초 다시 측정하기" : "30초 측정하기";
   const card = ok ? { head: `${top.name}, 내가 걸어도 되는 거리`, big: span(top, me).replace("다 걸어도 완주", "10km 전부"), note: `${TIRED}% 느려질 때부터 지치지 않을 때까지. 제한시간 ${hm(limitOf(top))}`, lines: list.map((r, i) => r === top ? "" : `${r.name} ${span(r, me)}`).filter(Boolean) }
-    : { head: "제한시간 버스를 따돌린 10km 대회", big: `${got.length}곳`, note: got.length ? "지금 신청되는 대회" : "다음엔 꼭 따돌릴게요", lines: names };
+    : { head: "제한시간 회수차를 따돌린 10km 대회", big: `${got.length}곳`, note: got.length ? "지금 신청되는 대회" : "다음엔 꼭 따돌릴게요", lines: names };
   drawCard($("card"), { ...card, name: data.name, cites: data.cites });
   $("card").setAttribute("aria-label", `내 배번 그림: ${card.head} ${card.big}. ${card.lines.join(", ")}`);
-  shareText = [ok ? `첫 10km, 나는 ${list.map((r, i) => `${r.name} ${span(r, me)}`).join(", ")} 걸어도 완주. 당신은 몇 km까지 걸어도 될까요?` : got.length ? `10km 대회 ${got.length}곳의 제한시간 버스를 따돌렸어요: ${names.join(", ")}.` : "첫 10km, 몇 km까지 걸어도 될까요?",
+  shareText = [ok ? `첫 10km, 나는 ${list.map((r, i) => `${r.name} ${span(r, me)}`).join(", ")} 걸어도 완주. 당신은 몇 km까지 걸어도 될까요?` : got.length ? `10km 대회 ${got.length}곳의 제한시간 회수차를 따돌렸어요: ${names.join(", ")}.` : "첫 10km, 몇 km까지 걸어도 될까요?",
     data.walk?.yes && !data.walk.km ? `AI 답변 ${data.total}개 중 ${data.walk.yes}개가 걸어도 된다고 했지만, 몇 km까지인지는 말하지 않았어요.` : ""].filter(Boolean).join("\n");
   const g = group();
   $("aiNote").textContent = `${g && s.borrowed ? `${g.label} 답변에는 지금 신청되는 대회가 없어 다른 AI가 댄 대회입니다. ` : ""}일정은 공식 페이지에서 다시 확인하세요.`;
@@ -334,7 +338,7 @@ addEventListener("keydown", e => {
   if (view !== "run" || mode !== "tap" || e.repeat || !["Space", "Enter"].includes(e.code) || ["stop", "mute"].includes(document.activeElement.id)) return;
   e.preventDefault(); step(performance.now());
 });
-road.ready = () => { if (view === "intro" && calm) paint(); };
+road.ready = () => { if (view === "intro" && calm) paint({ cut: 3.3 }); };
 addEventListener("resize", () => { road.resize(); road.ready(); if (view === "end" && lanes) { lanes.sc.resize(); lanes.draw(walk, 0, 0); idle = false; } });
 document.addEventListener("visibilitychange", () => { if (view === "run" && document.hidden) finish(); });
 requestAnimationFrame(t => { last = t; frame(t); });

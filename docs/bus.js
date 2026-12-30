@@ -1,5 +1,4 @@
 // 뒤쫓는 회수차. 휴대폰 화면이 뒷거울이고, 버스는 대회의 제한시간에 맞는 속도로 실제 거리(m)만큼 따라온다.
-import { needKmh } from "./game.js";
 import { DISPLAY } from "./scene.js";
 
 const INK = "#10241a", GO = "#ffd426", NEAR = 6;
@@ -17,16 +16,16 @@ export class Mirror {
   }
   set(buses) { this.buses = buses; buses.forEach((b, i) => { b.lane = buses.length === 1 ? 1 : buses.length === 2 ? i * 2 : i; }); this.stage?.set(buses); }
   // full이면 화면 전체, 아니면 거울 테두리를 두른다. talk는 지금 AI의 추천 문장을 말하는 버스, top은 말풍선 자리
-  draw({ dist, pace, clock, dt, full, talk, top = 18 }) {
+  draw({ dist, pace, clock, dt, full, talk, top = 18, cut }) {
     const { g, W, H, stage } = this, round = [44, 44, 30, 30]; if (!W || !H) return; // 숨어 있는 동안
     g.clearRect(0, 0, W, H); g.save(); if (!full) { g.beginPath(); g.roundRect(3, 3, W - 6, H - 6, round); g.clip(); }
     if (stage) {
-      g.drawImage(stage.draw(W, H, { dist, pace, clock }), 0, 0, W, H);
+      g.drawImage(stage.draw(W, H, { dist, pace, clock, cut }), 0, 0, W, H);
       this.slow = dt > .045 ? this.slow + dt : Math.max(0, this.slow - dt); if (this.slow > 2) { stage.coarse(); this.slow = 0; }
       if (!this.calm) for (const b of this.buses) this.glare(b);
     } else this.flat(dist);
     if (talk?.why?.length) this.talk(talk, top);
-    if (!full) { g.fillStyle = "#dfe8e2"; g.fillRect(0, H - 32, W, 32); this.label("재는 동안 대회 제한시간 속도의 버스가 뒤에서 쫓아옵니다", W / 2, H - 18, 15, INK, W - 60); }
+    if (!full) { g.fillStyle = "#dfe8e2"; g.fillRect(0, H - 32, W, 32); this.label(cut < 1.6 ? "10km를 뛰는 나" : cut < 3.8 ? `지금 신청되는 대회 ${this.buses.length}곳의 회수차가 쫓아옵니다` : "회수차: 제한시간보다 늦은 사람을 태우는 차", W / 2, H - 18, 15, INK, W - 60); }
     g.restore();
     if (!full) { g.lineWidth = 6; g.strokeStyle = "#dfe8e2"; g.beginPath(); g.roundRect(3, 3, W - 6, H - 6, round); g.stroke(); }
   }
@@ -46,7 +45,7 @@ export class Mirror {
     for (const b of [...this.buses].sort((a, c) => c.gap - a.gap)) if (b.gap > -4.9) {
       const [x, y, k] = at(b.gap, b.lane - 1), w = W * .54 * k, h = w * 1.2, box = (a, c, ww, hh, color) => { g.fillStyle = color; g.fillRect(x + (a - .5) * w, y - h + c * h, ww * w, hh * h); };
       box(.08, .93, .2, .08, "#000"); box(.72, .93, .2, .08, "#000"); box(0, 0, 1, .96, PAINT[b.lane]); box(.07, .05, .86, .19, "#000"); box(.07, .28, .86, .36, "#17352a");
-      for (const a of [.08, .79]) box(a, .73, .13, .09, "#fff2b8"); this.label(`${b.short[0]} ${needKmh(b).toFixed(1)}km/h`, x, y - h * .85, w * .14, GO, w * .82);
+      for (const a of [.08, .79]) box(a, .73, .13, .09, "#fff2b8"); this.label(`${b.short[0]} 회수차`, x, y - h * .85, w * .14, GO, w * .82);
     }
   }
   label(t, x, y, f, color, room) { const g = this.g; g.font = `400 ${f}px ${DISPLAY}`; g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, x, y, room); }
