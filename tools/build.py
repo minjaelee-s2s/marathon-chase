@@ -278,7 +278,7 @@ asked = f'AI 답변 {total}개 중 <a href="limit/">{walk_n}개</a>가 걸어도
 star = max(timed, key=lambda r: r["answers"], default=None)
 tight = bool(star) and star["limit"] == timed[0]["limit"] < timed[-1]["limit"] and sum(r["answers"] == star["answers"] for r in timed) == 1
 leadline = "1분 재면 AI가 추천한 대회마다 알려 드립니다."
-FACT = f'<a id="fact" href="limit/">AI 답변 {total}개 중 몇 km까지인지 말한 답은 <b>{km_n}개</b></a>' if walk_n else ""
+FACT = f'<a id="fact" href="limit/">AI가 대회 {len(timed)}곳을 {timed_named}번 말하면서<br>제한시간을 알려 준 건 <b>{timed_told}번</b></a>' if timed_named else ""
 now = [r for r in timed if r["state"] in ("open", "extra")][:3]
 SAMPLE = ('<div id="sample"><h2>미리 보는 걸어도 되는 거리</h2><p>시속 5km로 걷고 시속 8km로 뛸 때 예시입니다.</p><div>' + "".join(
     f'<a class="l{now.index(r) if r in now else 0}" href="race/{r["id"]}/" data-race="{r["id"]}"{"" if r in now else " hidden"}><span>{h(r["short"][0])}</span>제한 {hm(r["limit"])}<b>{ahead(r["limit"])}</b>AI 답변 {r["answers"]}개</a>' for r in timed if r in now or r["state"] == "notyet") + "</div><p>10% 느려질 때부터 안 느려질 때까지의 범위입니다.</p></div>") if now else ""  # 곧 열리는 대회는 숨겨 두고, 접수가 열리면 app.js가 보여 준다
