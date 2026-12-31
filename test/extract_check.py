@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "api"))
-from extract import deadline, limit, pitch, sources, timing, usual, walking  # noqa: E402
+from extract import deadline, limit, pitch, sources, timing, walking  # noqa: E402
 
 months = lambda s: (t["min"], t["max"]) if (t := timing(s)) else None
 assert months("접수는 보통 대회일 2~3개월 전에 열리고 빠르게 마감됨") == (2, 3)
@@ -29,7 +29,6 @@ assert walking("힘들면 걸어도 괜찮습니다.") == (True, False)
 assert walking("평소 연습 때 걷뛰로 10km를 채워 보세요.") == (False, False) and walking("걷기와 달리기를 병행하며 5km에 익숙해진 뒤") == (False, False)
 assert walking("걷기와 달리기를 섞어 10km를 제한시간 안에 마치는 연습을 해두면 부담이 덜해요.") == (False, False)
 assert walking("10km 중 3km까지 걸어도 완주할 수 있습니다.") == (True, True) and walking("5km를 걷거나 뛰어 완주하기 어렵다면")[1] is False
-assert usual("10km 대회의 제한시간은 보통 **1시간 30분 ~ 2시간**입니다.") == [90, 120] and usual("부천국제10km의 제한시간은 1시간 30분이에요.") is None
 c = lambda *us: [dict(url=u) for u in us]
 assert sources(c("https://www.bskrun.co.kr/a", "https://m.blog.naver.com/x/1", "https://a.tistory.com/2", "https://kormarathon.com/", "https://kormarathon.com/"), races) == dict(n=4, blog=2, home=1, races=["bucheon"])
 assert sources(c("https://notbskrun.co.kr/", "https://blogger-run.kr/"), races) == dict(n=2)  # 비슷한 주소를 공식이나 블로그로 세지 않는다

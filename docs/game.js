@@ -73,7 +73,7 @@ export class Beat {
     const mean = p => p.reduce((a, b) => a + b) / p.length, end = v.slice(-50), m = mean(end);
     if (Math.sqrt(mean(end.map(a => (a - m) ** 2))) < .3) return 0; // 멈췄다
     this.moving = true;
-    // 걸을 때보다 흔들림이 뚜렷이 커졌으면 뛰는 것이니 팔을 흔드는 느린 움직임을 뺀다. 휴대폰을 드는 큰 움직임 하나가 3초를 덮지 않게 자른다
+    // 흔들림이 뚜렷이 커졌으면 뛰는 것이니 느린 팔 움직임을 빼고, 휴대폰을 드는 큰 움직임은 자른다
     const mid = p => p.map(Math.abs).sort((a, b) => a - b)[n >> 1], cut = w => v.map((a, i) => mean(v.slice(Math.max(0, i - 1), i + 2)) - mean(v.slice(Math.max(0, i - w), i + w + 1)));
     let x = cut(8); const force = mid(x); if (walking) { this.soft[0] += force; this.soft[1]++; return 0; }
     const base = this.soft[0] / (this.soft[1] || 1); if (force < 1.2 * base) x = cut(n);
@@ -117,7 +117,7 @@ export function setup(races, now) {
 }
 
 // 뒤쫓는 버스는 제한시간에 딱 맞는 시속으로 간다. gap은 내 뒤로 남은 실제 거리(m)이고, 0보다 작으면 버스가 앞질러 간 것이다.
-// 걷는 동안(walking)에는 다가오기만 하고 앞지르지 않는다. 이번에 나를 앞지른 버스(pass)와 내가 다시 앞지른 버스(back)를 돌려준다.
+// 걷는 동안(walking)에는 앞지르지 않는다. 나를 앞지른 버스(pass)와 내가 다시 앞지른 버스(back)를 돌려준다.
 export function tick(s, kmh, dt, walking) {
   s.time += dt; s.distance += kmh / 3.6 * dt;
   const pass = [], back = [];
@@ -131,4 +131,9 @@ export function tick(s, kmh, dt, walking) {
 export function fleet(open) {
   const known = open.filter(r => r.limit);
   return (known.length > 1 ? known : [...known, ...open.filter(r => !r.limit)]).slice(0, 3);
+}
+// 10km를 줄인 추격. 뛰다가 마지막 want km를 걷는 나와 제한시간에 맞춘 회수차가 part(0~1)만큼 갔을 때
+export function chase(races, who, want, part) {
+  const run = (10 - want) / who.r, t = Math.min(1, part) * (run + want / who.w), km = part >= 1 ? 10 : t < run ? t * who.r : 10 - want + (t - run) * who.w, at = races.map(r => t * 600 / limitOf(r));
+  return { km, min: t * 60, cars: at.map(x => Math.min(10, x)), caught: at.flatMap((x, i) => x > km + .02 ? [i] : []) };
 }

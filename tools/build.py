@@ -41,13 +41,12 @@ def full(iso):
 
 
 def before(iso, months):
-    """대회 날짜에서 몇 달 앞선 날."""
     y, m, d = map(int, iso.split("-"))
     y, m = (y, m - months) if m > months else (y - 1, m + 12 - months)
     return date(y, m, min(d, calendar.monthrange(y, m)[1]))
 
 
-# 마감이 지난 대회는 끝난 대회로 옮긴다. 정규 접수일을 따로 적지 않은 대회는 마감일로 견준다
+# 마감이 지나면 끝난 대회로 옮긴다. 정규 접수일이 없으면 마감일로 견준다
 for r in races:
     if r.get("deadline"):
         r.setdefault("reg", dict(race=r["date"], open=None, end=r["deadline"][:10], url=r["official"]))
@@ -95,16 +94,12 @@ timed_told = sum(len(w["limits"].get(r["id"], [])) for q in questions for w in q
 hm = lambda m: f"{m // 60}시간" + (f" {m % 60}분" if m % 60 else "")
 for r in timed:  # AI가 초보에게 그 대회를 말한 문장. 최근 주가 앞에 온다
     r["why"] = sorted((dict(week=w, who=v["models"][i], text=t, g=next((g for g, _, p in GROUPS if v["models"][i].startswith(p)), "")) for q in questions for w, v in q["weeks"].items() for i, t in v.get("why", {}).get(r["id"], [])), key=lambda x: x["week"], reverse=True)
-# 특정 대회가 아니라 "보통 1시간 30분~2시간"이라고 말한 답. 결과 화면이 이 시간을 방문자의 속도에 넣어 계산한다
-general = [(u[1], u[2], w["models"][u[0]]) for w in weeks.values() for u in w["usual"]]
-(u_lo, u_hi), u_n = Counter(x[:2] for x in general).most_common(1)[0] if general else ((0, 0), 0)
-USUAL = dict(n=u_n, lo=u_lo, hi=u_hi, google=all(x[2].startswith(("Gemini", "Google")) for x in general if x[:2] == (u_lo, u_hi))) if u_n > 2 else None
 FAR_TOLD = "몇 km까지인지 말한 답은 없었습니다" if not km_n else f"몇 km까지인지 말한 답은 {km_n}개였습니다"
 TIME_TOLD = "한 번도 없었습니다" if not timed_told else f"{timed_told}번뿐이었습니다"
 
 
 def most(limit, walk, run):
-    """제한시간(분) 안에 10km를 가면서 걸어도 되는 가장 긴 거리. docs/game.js의 mostWalk와 같은 식."""
+    """docs/game.js의 mostWalk와 같은 식."""
     t = limit / 60
     if 10 / walk <= t:
         return "전부"
@@ -114,7 +109,6 @@ def most(limit, walk, run):
 
 
 def paces(limits):
-    """걷는 속도와 뛰는 속도마다 걸어도 되는 거리 표."""
     head = "".join(f'<th scope="col">{x}</th>' for x in limits) if len(limits) > 1 else '<th scope="col">걸어도 되는 거리</th>'
     rows = "".join(f'<tr><th scope="row">{r} · {w}</th>' + "".join(f"<td>{most(m, w, r)}</td>" for m in limits.values()) + "</tr>"
                    for r, w in ((6.5, 4.5), (7, 4.8), (8, 5), (9, 5.3), (10, 5.5)))
@@ -175,12 +169,12 @@ at = lambda months: round(max(0, min(100, (FAR - months) / FAR * 100)), 1)
 def road():
     """왼쪽이 대회 10개월 전, 오른쪽 끝이 대회 날. AI가 말한 때와 공식 접수 기간을 같은 길에 놓는다."""
     line = lambda cls, left, right, name, note: (f'<li class="{cls}"><p><b>{h(name)}</b> {h(note)}</p>'
-        f'<div class="lane"><i style="left:{left}%;right:{round(100 - right, 1)}%"></i></div></li>')
+        f'<div class="lane"><i style="left:{left:g}%;right:{round(100 - right, 1):g}%"></i></div></li>')
     ai = "".join(line("ai", at(b), at(a), f"{a}~{b}개월 전", f"답변 {n}개") for (a, b), n in sorted(bands.items()))
     real = "".join(line("real", at(r["opens"] or months_before(r["reg"]["race"], r["reg"]["end"])), at(months_before(r["reg"]["race"], r["reg"]["end"])),
         r["name"], f'{r["opens"]:.1f}개월 전 시작' if r["opens"] else f'{months_before(r["reg"]["race"], r["reg"]["end"]):.1f}개월 전 마감, 시작일은 확인 못함') for r in known)
-    marks = "".join(f'<span style="left:{at(m)}%">{m}개월</span>' for m in (9, 6, 3))
-    return (f'<div class="road" style="--line:{at(hi)}%"><p class="axis" aria-hidden="true">{marks}<span class="d">대회 날</span></p>'
+    marks = "".join(f'<span style="left:{at(m):g}%">{m}개월</span>' for m in (9, 6, 3))
+    return (f'<div class="road" style="--line:{at(hi):g}%"><p class="axis" aria-hidden="true">{marks}<span class="d">대회 날</span></p>'
             f'<h3>AI가 말한 접수 여는 때</h3><ul>{ai}</ul><h3>공식 홈페이지에 적힌 접수 기간</h3><ul>{real}</ul>'
             f'<p class="goline">노란 세로줄이 대회 {hi}개월 전입니다. 흰 막대가 줄보다 왼쪽에서 끝나면 이미 늦은 대회, 오른쪽에 있으면 아직 마감 전인 대회입니다.</p></div>')
 
@@ -232,7 +226,7 @@ def page(path, title, desc, body, og, depth=0, extra=""):
 <meta property="og:description" content="{h(desc.split("다. ")[0])}{"다." if "다. " in desc else ""}">
 <meta property="og:image" content="{SITE}/og/{og}.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="{up}icon.svg" type="image/svg+xml">
+<link rel="icon" href="{up}icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;display=swap">
 <link rel="stylesheet" href="{up}style.css">
 {f"<style>{PHONE}</style>" if path == "" else ""}{extra}</head>
@@ -274,14 +268,16 @@ def group(title, states, item=item):
 
 open_n = sum(r["state"] in ("open", "extra") for r in races)
 asked = f'AI 답변 {total}개 중 <a href="limit/">{walk_n}개</a>가 걸어도 된다고 했지만, {FAR_TOLD}.' if walk_n else ""
-# 제한시간을 확인한 대회 가운데 AI가 가장 많이 답한 곳이 제한시간도 가장 짧은지 본다
-star = max(timed, key=lambda r: r["answers"], default=None)
-tight = bool(star) and star["limit"] == timed[0]["limit"] < timed[-1]["limit"] and sum(r["answers"] == star["answers"] for r in timed) == 1
 leadline = "1분 재면 AI가 추천한 대회마다 알려 드립니다."
-FACT = f'<a id="fact" href="limit/">AI가 대회 {len(timed)}곳을 {timed_named}번 말하면서<br>제한시간을 알려 준 건 <b>{timed_told}번</b></a>' if timed_named else ""
+# 초보에게 말한 대회 가운데 제한시간이 가장 짧은 곳이 나온 횟수. 시속 5km로 다 걸으면 120분이다
+short_limit = timed[0]["limit"] if timed else 0
+said_n, short_n = sum(r["answers"] for r in timed), sum(r["answers"] for r in timed if r["limit"] == short_limit)
+short_of = [r["short"][0] for r in sorted(timed, key=lambda r: -r["answers"]) if r["limit"] == short_limit]
+FACT = (f'<p id="fact">AI가 초보에게 말한 대회 {said_n}번 중<br><b>{short_n}번</b>은 다 걸으면 {120 - short_limit}분 늦는 곳</p>'
+        f'<p id="factSrc">시속 5km로 걸을 때, 제한시간을 확인한 {len(timed)}곳 기준입니다. <a href="{Q_URL}">GenRank 원문</a> <a href="limit/">어떻게 셌나</a></p>') if short_limit < 120 and short_n * 2 > said_n else ""
 now = [r for r in timed if r["state"] in ("open", "extra")][:3]
 SAMPLE = ('<div id="sample"><h2>미리 보는 걸어도 되는 거리</h2><p>시속 5km로 걷고 시속 8km로 뛸 때 예시입니다.</p><div>' + "".join(
-    f'<a class="l{now.index(r) if r in now else 0}" href="race/{r["id"]}/" data-race="{r["id"]}"{"" if r in now else " hidden"}><span>{h(r["short"][0])}</span>제한 {hm(r["limit"])}<b>{ahead(r["limit"])}</b>AI 답변 {r["answers"]}개</a>' for r in timed if r in now or r["state"] == "notyet") + "</div><p>10% 느려질 때부터 안 느려질 때까지의 범위입니다.</p></div>") if now else ""  # 곧 열리는 대회는 숨겨 두고, 접수가 열리면 app.js가 보여 준다
+    f'<div class="l{now.index(r) if r in now else 0}" data-race="{r["id"]}"{"" if r in now else " hidden"}><a href="race/{r["id"]}/"><span>{h(r["short"][0])}</span>제한 {hm(r["limit"])}<b>{ahead(r["limit"])}</b></a><a class="gr" href="{r["genrank"]}">AI 답변 {r["answers"]}개</a></div>' for r in timed if r in now or r["state"] == "notyet") + "</div><p>10% 느려질 때부터 안 느려질 때까지의 범위입니다.</p></div>") if now else ""  # 곧 열리는 대회는 숨겨 두고, 접수가 열리면 app.js가 보여 준다
 
 
 def verdict():
@@ -290,9 +286,8 @@ def verdict():
         return ""
     row = lambda r: (f'<tr><th scope="row"><a href="race/{r["id"]}/">{h(r["short"][0])}</a></th><td><a href="{r["limitUrl"]}">{hm(r["limit"])}</a></td><td><a href="{r["genrank"]}">{r["answers"]}개</a></td><td>{ahead(r["limit"])}</td></tr>'
                      + (f'<tr class="q"><td colspan="4">“{h(r["why"][0]["text"])}” <a href="{r["genrank"]}">{h(r["why"][0]["who"])}, {day(r["why"][0]["week"])} 주</a></td></tr>' if r["why"] else ""))
-    title = f'AI가 많이 답한 {star["short"][0]}, 제한시간은 가장 짧습니다' if tight else "AI가 답한 대회마다 걸어도 되는 거리가 다릅니다"
-    same = [r["short"][0] for r in timed if tight and r["limit"] == star["limit"] and r is not star]
-    lede = (f'초보용 10km 대회를 물은 AI 답변 {total}개 중 <b>{star["answers"]}개</b>가 {h(star["name"])}를 댔습니다. 제한시간을 확인한 {len(timed)}곳 중 가장 많지만, 공식 제한시간은 {hm(star["limit"])}으로 가장 짧습니다{"(" + h(", ".join(same)) + "와 같음)" if same else ""}.' if tight
+    title = f"AI가 말한 대회 {said_n}번 중 {short_n}번은 제한 {hm(short_limit)}" if FACT else "AI가 답한 대회마다 걸어도 되는 거리가 다릅니다"
+    lede = (f'초보용 10km 대회를 물은 AI 답변 {total}개에 나온 횟수입니다. {h("·".join(short_of))}가 <b>{short_n}번</b>이고, 시속 5km로 다 걸으면 2시간이라 {120 - short_limit}분 늦습니다. 제한시간을 확인한 {len(timed)}곳 중 {len(short_of)}곳이 {hm(short_limit)}이라는 점도 함께 보세요.' if FACT
             else f"초보용 10km 대회를 물은 AI 답변 {total}개에 나온 대회 중 공식 제한시간을 확인한 {len(timed)}곳입니다.")
     return (f'<h1 class="big">{title}</h1><p class="lede">{lede}</p><p>{asked} 이 대회들의 제한시간을 알려 준 답도 {"없습니다" if not timed_told else f"{timed_told}번뿐입니다"}.</p>'
             f'<div class="wide"><table class="ask"><thead><tr><th scope="col">대회</th><th scope="col">공식 제한</th><th scope="col">AI 답변</th><th scope="col">걷는 거리</th></tr></thead><tbody>{"".join(map(row, sorted(timed, key=lambda r: -r["answers"])))}</tbody></table></div>'
@@ -319,9 +314,7 @@ def dots():
 
 home = (ROOT / "web/index.html").read_text(encoding="utf-8")
 home = (home.replace("{{feed}}", FEED).replace("{{races}}", str(len(races))).replace("{{open}}", str(open_n)).replace("{{total}}", str(total)).replace("{{lead}}", leadline).replace("{{sample}}", SAMPLE).replace("{{fact}}", FACT).replace("{{name}}", NAME)
-        .replace("{{board}}", verdict() + (f"""<h2 class="big">AI가 인용한 {pages_n}쪽 중 대회 홈페이지는 {home_n}쪽</h2>
-<p class="lede">접수일은 대회 홈페이지에 적혀 있습니다. 그런데 AI가 대회 이름을 댄 <b>{named}번</b> 중 그 대회 홈페이지를 인용한 것은 <b>{looked}번</b>입니다.</p>
-<p class="src">출처: <a href="{Q_URL}">GenRank.com 질문 원문</a>, 질문 두 개의 답변 {everything}개, 측정 주는 {SPAN}. <a href="sources/">대회별로 보기</a></p>
+        .replace("{{board}}", verdict() + (f"""<p>AI가 인용한 {pages_n}쪽 중 대회 홈페이지는 <a href="sources/">{home_n}쪽</a>입니다.</p>
 {f'<p>접수가 대회 {lo}~{hi}개월 전에 열린다고 한 답변도 {top}개 있었습니다. 그때 가면 확인한 {ALL} 정규 접수가 끝났습니다. <a href="when/">공식 날짜와 맞대어 보기</a></p>' if told else ""}""" if pages_n else "") + f"""
 {STALE}
 {group("지금 신청할 수 있는 대회", ("open", "extra"))}
@@ -342,9 +335,9 @@ if DOCS.exists():
             shutil.rmtree(x) if x.is_dir() else x.unlink()
 DOCS.mkdir(exist_ok=True)
 (DOCS / ".nojekyll").touch()
-keys = ("id", "name", "short", "date", "state", "start", "deadline", "closed", "note", "official", "answers", "late", "by", "lateBy", "genrank", "said", "limit", "limitUrl", "named", "told")
-data = dict(name=NAME, checked=info["checked"], update=update, groups=groups, late=len(late_answers), usual=USUAL, question=ans["question"], cites=dict(n=pages_n, home=home_n, blog=blog_n) if pages_n else None, everything=everything, walk=dict(yes=walk_n, km=km_n) | (dict(quote=info["walkQuote"]) if info.get("walkQuote", {}).get("week", "") in W else {}), questionUrl=Q_URL, total=total, weeks=[W[0], W[-1]],
-            races=[{k: r[k] for k in keys if r.get(k) is not None and (k != "note" or r["state"] != "closed")} | {"said": said(r) if r.get("deadline") else "", "by": {g: n for g, n in r["by"].items() if n}, "lateBy": {g: n for g, n in r["lateBy"].items() if n}}
+keys = ("id", "name", "short", "date", "state", "start", "deadline", "closed", "note", "official", "answers", "late", "by", "lateBy", "genrank", "limit", "limitUrl", "named", "told")
+data = dict(name=NAME, checked=info["checked"], update=update, groups=groups, late=len(late_answers), question=ans["question"], cites=dict(n=pages_n, home=home_n, blog=blog_n) if pages_n else None, walk=dict(yes=walk_n, km=km_n) | (dict(quote=info["walkQuote"]) if info.get("walkQuote", {}).get("week", "") in W else {}), questionUrl=Q_URL, total=total, weeks=[W[0], W[-1]],
+            races=[{k: r[k] for k in keys if r.get(k) is not None and (k != "note" or r["state"] != "closed")} | {"genrank": r["genrank"].removeprefix(GR), "by": {g: n for g, n in r["by"].items() if n}, "lateBy": {g: n for g, n in r["lateBy"].items() if n}}
                    | ({"why": [x for i, x in enumerate(r["why"]) if x["g"] not in [y["g"] for y in r["why"][:i]]]} if r.get("why") and r["state"] in ("open", "extra") else {}) for r in races])
 (DOCS / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 (DOCS / "index.html").write_text(page(
@@ -432,7 +425,7 @@ for r in races:
 {plan}
 <section><h2>AI 답변에 언제 나왔나</h2>
 <p>“{h(ans["question"])}” 답변 {total}개 중 <b>{r["answers"]}개</b>에 나왔습니다. <a class="keep" href="{r["genrank"]}">GenRank에서 이 대회 보기</a>{looks}</p>
-<div class="wide"><table><thead><tr><th scope="col">측정 주</th><th scope="col">이름이 나온 AI</th><th scope="col">답변 수</th></tr></thead><tbody>{rows}</tbody></table></div><p class="src">9주 중 이름이 나온 주만 적었습니다.</p></section>
+<div class="wide"><table><thead><tr><th scope="col">이름이 나온 주</th><th scope="col">AI</th><th scope="col">답변 수</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 {SOURCE}
 <p><a href="../../#board">다른 대회 {len(races) - 1}곳 보기</a></p>
 </main>
@@ -495,7 +488,8 @@ if timed:
           f"""<main class="doc">{TOP.format(up="../", title="첫 10km, 몇 km까지 걸어도 될까")}
 <p class="lede">AI 답변 {total}개 중 <b>{walk_n}개</b>가 대회에서 걸어도 된다고 했습니다. {FAR_TOLD}.</p>
 <p class="src">걸어도 된다고 한 답: {", ".join(f"{day(w)} 주 {h(v['models'][i])}" for w, v in weeks.items() for i in v["walk"])}. <a href="{Q_URL}">GenRank 원문</a></p>
-<p>공식 제한시간을 확인한 대회 {len(timed)}곳은 AI 답변에 이름이 {timed_named}번 나왔습니다. 그 대회의 제한시간을 함께 알려 준 적은 <b>{TIME_TOLD}</b>.</p>
+{f'<p>이 답변 {total}개에 제한시간을 확인한 대회가 {said_n}번 나왔고, <b>{short_n}번</b>이 제한 {hm(short_limit)}인 {"·".join(short_of)}였습니다. 시속 5km로 다 걸으면 2시간이라 {120 - short_limit}분 늦습니다. 확인한 {len(timed)}곳 중 {len(short_of)}곳이 {hm(short_limit)}입니다.</p>' if FACT else ""}
+<p>공식 제한시간을 확인한 대회 {len(timed)}곳은 두 질문의 AI 답변에 이름이 {timed_named}번 나왔습니다. 그 대회의 제한시간을 함께 알려 준 적은 <b>{TIME_TOLD}</b>.</p>
 <section><h2>공식 제한시간</h2><div class="wide"><table><thead><tr><th scope="col">대회</th><th scope="col">10km 제한</th><th scope="col">필요한 속도</th></tr></thead><tbody>{lines}</tbody></table></div>
 <p>각 대회 공식 홈페이지에서 확인했습니다. 북극곰 마라톤은 홈페이지에서 찾지 못했습니다.</p></section>
 <section><h2>속도마다 걸어도 되는 거리</h2>{paces(now)}
@@ -555,7 +549,7 @@ for q in questions:
 
 if told:
     facts = f"접수 시기를 개월 수로 말한 AI 답변 {len(told)}개 중 {top}개는 “대회 {lo}~{hi}개월 전”에 열린다고 했다. {split()[:-1].replace('입니다', '이다')}. 대회 {hi}개월 전에 가면 공식 마감일을 확인한 {ALL} 정규 접수가 끝나 있다([날짜 비교]({SITE}/when/)).\n"
-    facts = (f"“{ans['question']}”에 대한 AI 답변 {total}개 중 {walk_n}개가 대회에서 걸어도 된다고 했다. {FAR_TOLD.replace('없었습니다', '없었다').replace('였습니다', '였다')}. 제한시간을 공식 확인한 대회 {len(timed)}곳의 이름은 {timed_named}번 나왔고, 그 제한시간을 알려 준 것은 {timed_told}번이다." + (f" {len(timed)}곳 중 AI가 가장 많이 답한 {star['name']}({star['answers']}개)의 제한시간이 {hm(star['limit'])}으로 가장 짧다." if tight else "") + "\n\n"
+    facts = (f"“{ans['question']}”에 대한 AI 답변 {total}개 중 {walk_n}개가 대회에서 걸어도 된다고 했다. {FAR_TOLD.replace('없었습니다', '없었다').replace('였습니다', '였다')}. 제한시간을 공식 확인한 대회 {len(timed)}곳의 이름은 {timed_named}번 나왔고, 그 제한시간을 알려 준 것은 {timed_told}번이다." + (f" 이 질문의 답에 그 {len(timed)}곳은 {said_n}번 나왔고 {short_n}번이 제한 {hm(short_limit)}인 {'·'.join(short_of)}다. 시속 5km로 다 걸으면 {120 - short_limit}분 늦는다(확인한 {len(timed)}곳 중 {len(short_of)}곳이 {hm(short_limit)})." if FACT else "") + "\n\n"
              "| 대회 | AI 답변 | 10km 제한시간 | 뛰기 8·걷기 5km/h면 |\n|---|---|---|---|\n" + "".join(f"| {r['name']} | {r['answers']} | [{hm(r['limit'])}]({r['limitUrl']}) | {ahead(r['limit'])} |\n" for r in timed) + "\n"
              f"AI 답변 {everything}개에 달린 인용 {pages_n}개 중 대회 공식 홈페이지는 {home_n}개({home_n / pages_n:.0%})다. 블로그와 카페는 {blog_n}개({blog_n / pages_n:.0%})다. AI가 대회 이름을 댄 {named}번 중 그 대회 홈페이지를 인용한 것은 {looked}번이다.\n\n"
              ) + facts

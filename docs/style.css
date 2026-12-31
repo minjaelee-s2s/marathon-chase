@@ -22,10 +22,9 @@ button{font:inherit;border:0;background:none;cursor:pointer;touch-action:manipul
 
 /* 첫 화면: 휴대폰이 뒷거울이 된다 */
 #intro{background:var(--ink);color:#fff}
-/* 거울이 남는 높이를 채워, 버스와 시작 버튼이 한 화면에 들어온다 */
 .head{display:flex;flex-direction:column;height:calc(100vh - 136px);height:calc(100svh - 136px);min-height:560px;padding:max(14px,env(safe-area-inset-top)) max(16px,calc(50vw - 230px)) 10px}
 .head h1{font-size:20px;color:#cfdcd4} #alarm{font:400 clamp(34px,10.4vw,46px)/1.1 var(--display);letter-spacing:-.02em;margin:4px 0 6px} #lead{font-size:16px;line-height:1.42;font-weight:600}
-#mirror{position:relative;flex:1 1 0;min-height:200px;margin-top:10px} #c{display:block;width:100%;height:100%} #fact{align-self:flex-start;min-height:44px;padding:10px 0;font-size:17px;line-height:1.42;font-weight:600;text-underline-offset:4px} #fact b{color:var(--go)}
+#mirror{position:relative;flex:1 1 0;min-height:200px;margin-top:10px} #c{display:block;width:100%;height:100%} .foot #fact{margin:22px 0 4px;color:#fff;font:400 25px/1.25 var(--display)} #fact b{color:var(--go)}
 #run #c{position:absolute;inset:0;z-index:-1}
 .foot{display:grid;grid-template-columns:minmax(0,1fr);padding:0 max(22px,calc(50vw - 230px)) max(16px,env(safe-area-inset-bottom))}
 .foot .go{margin-inline:calc(-1*max(22px,50vw - 230px));min-height:72px;font-size:30px}
@@ -49,7 +48,8 @@ button{font:inherit;border:0;background:none;cursor:pointer;touch-action:manipul
 #saved b{font-size:23px;color:var(--go)} #saved b.over{color:#fff} #saved a:nth-of-type(n+3){display:none}
 /* 예시 답: 거울 속 버스와 같은 차례, 같은 색으로 놓는다 */
 .foot h2{margin-top:26px;font-size:25px} .foot .two p{font-size:14px;line-height:1.4} .foot > p:last-child{margin-top:22px} #sample p{font-size:14px;color:#d5e0d9;margin:4px 0} #sample div{display:flex;gap:10px}
-#sample a{flex:1;padding-top:5px;text-decoration:none;font-size:13px;line-height:1.3;white-space:nowrap} #sample span,#sample b{display:block;font:400 21px/1.15 var(--display)} #sample b{font-size:24px}
+#sample > div > div{display:block;flex:1} #sample [hidden]{display:none!important} #factSrc a{display:inline-flex;min-height:44px;align-items:center;margin-right:14px;font-weight:700} .foot details{margin:26px 0 14px} .foot summary{border-color:#d5e0d9}
+#sample .gr{display:flex;min-height:44px;align-items:center;padding:0;text-decoration:underline} #sample a{display:block;padding-top:5px;text-decoration:none;font-size:13px;line-height:1.3;white-space:nowrap} #sample span,#sample b{display:block;font:400 21px/1.15 var(--display)} #sample b{font-size:24px}
 #sample .l0 span,.l0 b{color:#ff7a45} #sample .l1 span,.l1 b{color:var(--go)} #sample .l2 span,.l2 b{color:#5bb8e6}
 
 /* 추격 */
@@ -72,7 +72,8 @@ button{font:inherit;border:0;background:none;cursor:pointer;touch-action:manipul
 #end > header,.doc > .top{margin-inline:0;padding:max(30px,env(safe-area-inset-top)) var(--side) 24px;background:var(--field);color:#fff}
 #end h1{letter-spacing:-.03em;line-height:1.05} #end h1{font-size:clamp(38px,11vw,60px)} #end h1 span,.one b{display:block} #end h1 span{font-size:27px;letter-spacing:0;margin-bottom:8px} #end h1.one{font-size:clamp(32px,9.4vw,50px)} .one b{font-size:clamp(96px,31vw,170px);letter-spacing:-.05em;line-height:1.02;color:var(--go)}
 #ask{border-block:4px solid var(--ink);padding:14px 0;font:400 25px/1.3 var(--display)}
-.lines span{display:block} #sum{margin-top:14px;font-weight:600} #tight{margin-top:18px;border-top:2px solid #fff;padding-top:14px;font-weight:600} #tight:empty{display:none} #tight span:first-child{font:400 25px/1.2 var(--display);margin-bottom:4px} #tight a{display:inline-flex;min-height:44px;align-items:center} #exGo{margin-top:18px} #end section #typeBox input{border:2px solid var(--ink)}
+.lines span{display:block} #sum{margin-top:14px;font-weight:600} .way label{display:block;margin-top:22px;font:400 27px/1.2 var(--display)} .way label b{color:var(--go);font-weight:400;font-size:38px} #wish{width:100%;height:44px;margin:4px 0;accent-color:var(--go)} #wishSay{font-weight:700;font-size:18px}
+#fits{list-style:none;padding:0;margin-top:8px} #fits li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border-top:1px solid #ffffff59;min-height:52px} #fits b{padding:3px 8px;font:400 19px var(--display);color:var(--ink);background:#ff7a45} #fits .f1 b{background:#ffd426} #fits .f2 b{background:#5bb8e6} #fits span{font-weight:700} #fits a{display:flex;min-height:44px;align-items:center;font-size:14px} #exGo{margin-top:18px} #end section #typeBox input{border:2px solid var(--ink)}
 #mypace span:first-child{font-weight:700}
 #end h2,.doc h2{font-size:28px} #end section,.doc section{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 /* 느려지는 정도마다 한 줄. 줄을 누르면 아래 그림의 내가 그만큼 느려진다 */
@@ -83,7 +84,7 @@ button{font:inherit;border:0;background:none;cursor:pointer;touch-action:manipul
 /* 길 그림은 초록 표지판에 이어 붙인다 */
 #end > #walkBox{margin:-37px 0 0;padding-inline:var(--side)} .way{margin:0 calc(-1*var(--side)) 24px;padding:0 var(--side) 24px;background:var(--field);color:#fff} .way :focus-visible{outline-color:#fff}
 #way{display:block;width:calc(100% + 2*var(--side));height:404px;margin:-14px calc(-1*var(--side)) 0} #walkText{font-weight:600}
-summary{min-height:48px;display:grid;place-items:center;border:2px solid var(--ink);font-weight:700;cursor:pointer} #aiUsual{margin:14px 0}
+summary{min-height:48px;display:grid;place-items:center;border:2px solid var(--ink);font-weight:700;cursor:pointer}
 .sheet{border-top:4px solid var(--ink)} .sheet:empty{display:none}
 .sheet li{padding:16px 0 14px;border-bottom:1px solid var(--ink)} .sheet .hot{color:var(--hot);font-weight:700}
 .sheet .n{font-family:var(--display);font-size:28px;line-height:1.1} .sheet .d{font-size:15px;color:var(--soft);margin-top:4px}
@@ -130,4 +131,4 @@ th a,td a{display:inline-flex;min-width:44px;min-height:44px;align-items:center;
 .key{display:grid;gap:2px;margin-bottom:14px;font-size:16px;font-weight:700} .key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;background:#2f9468} .key .blog::before{background:var(--lime)} .key .home{font-family:var(--display);font-weight:400;font-size:28px;color:var(--go)} .key .home::before{width:20px;height:20px;background:var(--go)}
 #card{width:100%;height:auto;max-width:520px;justify-self:center}
 .ask{table-layout:fixed} .ask thead :nth-child(2){width:27%} .ask thead :nth-child(4){width:32%} .ask th,.ask td{border-bottom:0} .ask .q td{white-space:normal;text-align:left;padding-top:0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.45}
-.pace thead th{white-space:normal} .pace td{white-space:nowrap}
+.pace thead th{white-space:normal} .pace td{white-space:nowrap} #walkText{min-height:3em}

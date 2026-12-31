@@ -84,6 +84,8 @@ test("예시와 AI 문장이 자료와 같고, 접수가 끝난 대회는 신청
   const { questions } = JSON.parse(readFileSync(join(root, "data/answers.json"), "utf8")), { races } = JSON.parse(readFileSync(join(docs, "data.json"), "utf8")), t = readFileSync(join(docs, "index.html"), "utf8");
   const real = new Set(questions.flatMap(q => Object.entries(q.weeks).flatMap(([w, v]) => Object.entries(v.why).flatMap(([id, x]) => x.map(([i, s]) => `${id}|${w}|${v.models[i]}|${s}`)))));
   for (const r of races) for (const x of r.why ?? []) assert.ok(real.has(`${r.id}|${x.week}|${x.who}|${x.text}`), r.id);
+  const timed = races.filter(r => r.limit), low = Math.min(...timed.map(r => r.limit)), sum = l => l.reduce((n, r) => n + r.answers, 0); // 첫 화면의 "35번 중 31번"
+  assert.ok(t.replace(/<[^>]+>/g, "").includes(`대회 ${sum(timed)}번 중${sum(timed.filter(r => r.limit === low))}번은 다 걸으면 ${120 - low}분`));
   const shown = [...t.matchAll(/data-race="(\w+)">.*?<b>(.+?)<\/b>/g)]; assert.equal(shown.length, Math.min(3, races.filter(r => r.limit && ["open", "extra"].includes(r.state)).length));
   for (const [, id, text] of shown) { const l = races.find(r => r.id === id).limit, [a, b] = [.9, 1].map(k => mostWalk(l, 5 * k, 8 * k)); assert.ok(text.includes(b >= 10 ? "전부" : down(b).toFixed(1)) && (a < 0 || text.includes(down(a).toFixed(1))), `${id} ${text}`); }
 });

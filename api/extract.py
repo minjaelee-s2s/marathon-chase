@@ -81,17 +81,6 @@ def walking(text):
     return any(MIX.search(s) and not DRILL.search(s) for s in lines), any(WALK_KM.search(s) for s in lines)
 
 
-USUAL = re.compile(r"(\d)\s*시간(?:\s*(\d+)\s*분)?\s*[~∼–-]\s*(\d)\s*시간(?:\s*(\d+)\s*분)?")
-
-
-def usual(text):
-    """특정 대회가 아니라 "10km 제한시간은 보통 1시간 30분~2시간"이라고 말한 범위(분)."""
-    for s in re.split(r"\n|(?<=[.!?])\s", plain(text)):
-        if re.search(r"제한\s*시간|컷오프", s) and re.search("보통|통상", s) and (m := USUAL.search(s)):
-            a, b, c, d = (int(x or 0) for x in m.groups())
-            return [a * 60 + b, c * 60 + d]
-
-
 host = lambda url: re.sub(r"^(www|m)\.", "", urlparse(url or "").netloc)
 BLOG = re.compile(r"(^|\.)(blog\.\w+|tistory|cafe\.naver|cafe\.daum|brunch|velog|blogspot|wordpress)\b")
 

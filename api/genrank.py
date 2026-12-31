@@ -18,7 +18,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from extract import deadline, limit, pitch, sources, timing, usual, walking
+from extract import deadline, limit, pitch, sources, timing, walking
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = os.environ.get("GENRANK_BASE", "https://www.genrank.com/api/v2")
@@ -71,8 +71,7 @@ def summarize(d, races):
     why = {x["id"]: [[i, t] for i in found[x["id"]] if (t := pitch(ok[i]["response_text"], x, races))] for x in races if x.get("limit")}
     found, said, limits, why = ({k: v for k, v in x.items() if v} for x in (found, said, limits, why))  # 빈 대회는 적지 않는다
     walk = [walking(r["response_text"]) for r in ok]
-    general = [[i, *u] for i, r in enumerate(ok) if (u := usual(r["response_text"]))]
-    return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found, said=said, timing=when, limits=limits, why=why, walk=[i for i, (yes, _) in enumerate(walk) if yes], walkKm=[i for i, (_, km) in enumerate(walk) if km], usual=general, cites=[sources(r.get("citations"), races) for r in ok]), slugs
+    return dict(models=[names.get(r["model_id"], r["model_id"]) for r in ok], found=found, said=said, timing=when, limits=limits, why=why, walk=[i for i, (yes, _) in enumerate(walk) if yes], walkKm=[i for i, (_, km) in enumerate(walk) if km], cites=[sources(r.get("citations"), races) for r in ok]), slugs
 
 
 def save(dest, questions):

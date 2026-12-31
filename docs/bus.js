@@ -61,7 +61,7 @@ export class Mirror {
   }
 }
 
-// 버스마다 왼쪽, 가운데, 오른쪽에서 들린다. 가까울수록 크고 또렷해서 화면을 보지 않아도 거리를 안다.
+// 버스마다 왼쪽, 가운데, 오른쪽에서 들리고, 가까울수록 크고 또렷하다.
 export class Engine {
   constructor(ctx) {
     this.ctx = ctx; const out = this.out = ctx.createDynamicsCompressor(); this.main = ctx.createGain(); out.connect(this.main).connect(ctx.destination);

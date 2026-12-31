@@ -10,19 +10,19 @@
 <meta property="og:description" content="AI 답변 62개 중 13개가 걸어도 된다고 했지만 몇 km인지 말한 답은 0개였습니다.">
 <meta property="og:image" content="https://minjaelee-s2s.github.io/marathon-chase/og/home.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 <style>/* 폭과 높이에 따라 바뀌는 배치. 기본은 390px 휴대폰이고, 첫 HTML에 넣어 화면이 한 번에 자리를 잡게 한다. */
-@media (max-width:359px){#slow b{font-size:19px} #slow .th,#slow label{padding:0 4px;gap:3px;font-size:14px} #aiBox table{font-size:13px} #aiBox :is(th,td){padding-right:3px} .foot .alt{font-size:14px} #sample div{gap:6px} #sample b{font-size:18px} #sample a{font-size:12px}}
+@media (max-width:359px){#slow b{font-size:19px} #slow .th,#slow label{padding:0 4px;gap:3px;font-size:14px} #aiBox table{font-size:13px} #aiBox :is(th,td){padding-right:3px} .foot .alt{font-size:14px} #sample div{gap:6px} #sample b{font-size:18px} #sample a{font-size:12px} .foot #fact{font-size:22px} #fits li{gap:8px;font-size:15px}}
 @media (max-height:700px){
-  .head{height:calc(100svh - 64px);min-height:470px;padding-top:8px} .head h1{font-size:16px} #alarm{font-size:30px;margin:0 0 2px} #lead,#fact{font-size:14px;line-height:1.35} #mirror{margin-top:6px;min-height:150px}
+  .head{height:calc(100svh - 64px);min-height:470px;padding-top:8px} .head h1{font-size:16px} #alarm{font-size:30px;margin:0 0 2px} #lead{font-size:14px;line-height:1.35} #mirror{margin-top:6px;min-height:150px}
   .foot{padding-bottom:8px} .foot .go{min-height:56px;font-size:25px} .pick{column-gap:17px} .pick span{font-size:20px} .foot > p{font-size:12px;line-height:1.4} .foot .alt{min-height:44px}
   .hud b{font-size:50px}
 }
 /* 넓은 화면: 왼쪽은 거울, 오른쪽에 조작을 모은다 */
 @media (min-width:900px){
-  #intro{display:flex} .head{flex:1;height:100vh;position:sticky;top:0;padding:28px 44px} #alarm{font-size:60px} #lead,#fact{font-size:19px} 
+  #intro{display:flex} .head{flex:1;height:100vh;position:sticky;top:0;padding:28px 44px} #alarm{font-size:60px} #lead{font-size:19px}
   .foot{width:380px;padding:40px 32px 40px 0;align-content:center} .foot .go{margin-inline:0;min-height:96px;font-size:34px} .pick span{font-size:27px}
 }</style></head>
 <body>
@@ -40,8 +40,10 @@
     <div class=two><button class=alt id="goType" disabled>러닝머신 속도 넣기</button><button class=alt id="goShow" disabled>뛰지 않고 예시 보기</button></div>
     <form id="typeBox" hidden novalidate><label>걷기 <input id="typeW" type="number" inputmode="decimal" min="2" max="8" step="0.1"> km/h</label><label>뛰기 <input id="typeR" type="number" inputmode="decimal" min="4" max="20" step="0.1"> km/h</label><button id="typeGo"></button><p id="typeSay" role="status"></p></form>
     <div id="saved" hidden></div>
-    <a id="fact" href="limit/">AI가 대회 5곳을 107번 말하면서<br>제한시간을 알려 준 건 <b>1번</b></a>
-    <div id="sample"><h2>미리 보는 걸어도 되는 거리</h2><p>시속 5km로 걷고 시속 8km로 뛸 때 예시입니다.</p><div><a class=l0 href="race/bucheon/" data-race="bucheon"><span>부천</span>제한 1시간 30분<b>1.3~3.3km</b>AI 답변 17개</a><a class=l0 href="race/gyeongju/" data-race="gyeongju" hidden><span>경주</span>제한 1시간 30분<b>1.3~3.3km</b>AI 답변 8개</a><a class=l1 href="race/incheon/" data-race="incheon"><span>인천</span>제한 1시간 40분<b>3.3~5.5km</b>AI 답변 2개</a><a class=l2 href="race/dadaepo/" data-race="dadaepo"><span>부산</span>제한 2시간<b>7.3km~전부</b>AI 답변 2개</a></div><p>10% 느려질 때부터 안 느려질 때까지의 범위입니다.</p></div>
+    <p id="fact">AI가 초보에게 말한 대회 35번 중<br><b>31번</b>은 다 걸으면 30분 늦는 곳</p><p id="factSrc">시속 5km로 걸을 때, 제한시간을 확인한 5곳 기준입니다. <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank 원문</a> <a href="limit/">어떻게 셌나</a></p>
+    <div id="sample"><h2>미리 보는 걸어도 되는 거리</h2><p>시속 5km로 걷고 시속 8km로 뛸 때 예시입니다.</p><div><div class=l0 data-race="bucheon"><a href="race/bucheon/"><span>부천</span>제한 1시간 30분<b>1.3~3.3km</b></a><a class=gr href="https://www.genrank.com/ko-kr/e/부천국제10km로드레이스">AI 답변 17개</a></div><div class=l0 data-race="gyeongju" hidden><a href="race/gyeongju/"><span>경주</span>제한 1시간 30분<b>1.3~3.3km</b></a><a class=gr href="https://www.genrank.com/ko-kr/e/경주-벚꽃마라톤">AI 답변 8개</a></div><div class=l1 data-race="incheon"><a href="race/incheon/"><span>인천</span>제한 1시간 40분<b>3.3~5.5km</b></a><a class=gr href="https://www.genrank.com/ko-kr/e/인천-k-마라톤">AI 답변 2개</a></div><div class=l2 data-race="dadaepo"><a href="race/dadaepo/"><span>부산</span>제한 2시간<b>7.3km~전부</b></a><a class=gr href="https://www.genrank.com/ko-kr/e/부산다대포마라톤">AI 답변 2개</a></div></div><p>10% 느려질 때부터 안 느려질 때까지의 범위입니다.</p></div>
+    <details>
+    <summary>내가 쓰는 AI 고르기, 다르게 재기</summary>
     <fieldset id="who" hidden>
       <legend>평소 어떤 AI에게 묻나요?</legend>
       <div class=pick id="ai"></div>
@@ -52,7 +54,9 @@
       <p><button class=alt id="goOut" disabled>밖에서 재기</button><br>위치로 속도를 잽니다.</p>
       <p><button class=alt id="goTap" disabled>버튼으로 하기</button><br>흔들림 센서가 없을 때 씁니다.</p>
     </div>
-    <p class=lines><span>제자리에서는 걸음 박자로 속도를 추정하고, 밖에서는 위치로 잽니다.</span><span>휴대폰을 꼭 쥐고, 밖에서는 주위를 살피세요.</span><span>화면 속 회수차는 제한시간으로 만든 그림이며, 실제 운행은 대회마다 다릅니다.</span><span>움직임과 위치는 저장하거나 보내지 않습니다.</span></p>
+    <p>제자리에서는 걸음 박자로 속도를 추정합니다. 회수차는 제한시간으로 만든 그림이며, 실제 운행은 대회마다 다릅니다.</p>
+    </details>
+    <p>휴대폰을 꼭 쥐고 주위를 살피세요. 움직임과 위치는 저장하거나 보내지 않습니다.</p>
   </div>
 </main>
 
@@ -73,14 +77,16 @@
   <header><h1 id="title" tabindex="-1"></h1><p id="sum" class=lines></p><div class=two id="exGo"><button class=alt id="exRun">30초 측정하기</button><button class=alt id="exType">내 속도 직접 넣기</button></div></header>
   <section id="walkBox">
     <div class=way><canvas id="way" role="img" aria-label="10km 길. 대회마다 어디부터 걸어도 되는지 표지판으로 보여 준다. 같은 값이 아래 표에 있다"></canvas>
-    <p id="walkText" role="status"></p><p id="tight" class=lines></p></div>
+    <p id="walkText" role="status"></p><button class=alt id="replay">5초로 달려 보기</button>
+    <label for="wish">나는 <b id="wishKm"></b> 걷고 싶어요</label><input id="wish" type="range" min="1" max="10" step="0.5">
+    <p id="wishSay" role="status"></p><ul id="fits"></ul></div>
     <h2>얼마나 느려질지 골라 보세요</h2>
     <fieldset id="slow"></fieldset>
     <p class=src id="walkSrc"></p>
   </section>
   <section id="paceBox"><h2 id="paceTitle"></h2><p id="mypace" class=lines></p><button class="alt line" id="fix">걷기·뛰기 속도 직접 넣기</button></section>
   <section id="next"><h2>신청 전에 주최 측에 물어보세요</h2><p>제한시간 시작 기준을 미리 확인하세요.</p><p id="ask">안녕하세요. 10km 제한시간을 출발 신호부터 재는지, 출발선을 지난 때부터 재는지 궁금합니다.</p><div class=two><button class="alt line" id="copyAsk">질문 복사하기</button><a class="alt line link" id="askAt" target="_blank" rel="noopener">공식 페이지</a></div></section>
-  <section id="aiBox"><h2 id="aiTitle"></h2><blockquote id="aiSaid"></blockquote><details><summary>대회마다 AI가 한 말 보기</summary><p id="aiUsual"></p><div class=wide><table class=ask><thead><tr><th scope=col>대회<th scope=col>공식 제한<th scope=col>시간 언급<th scope=col id="aiMe"></thead><tbody id="aiRows"></tbody></table></div><p class=src id="aiSrc"></p></details></section>
+  <section id="aiBox"><h2 id="aiTitle"></h2><blockquote id="aiSaid"></blockquote><details><summary>대회마다 AI가 한 말 보기</summary><div class=wide><table class=ask><thead><tr><th scope=col>대회<th scope=col>공식 제한<th scope=col>시간 언급<th scope=col id="aiMe"></thead><tbody id="aiRows"></tbody></table></div><p class=src id="aiSrc"></p></details></section>
   <section><h2>신청할 수 있는 대회</h2><p id="aiNote"></p><ul id="got" class=sheet></ul></section>
   <section><h2>다시 측정하거나 기록 남기기</h2><div class=acts><button class=go id="again"></button><canvas id="card" role="img" width="1080" height="1080"></canvas><button class="alt line" id="share">내 배번 그림 보내기</button></div></section>
   <section><h2>마감일을 달력에 구독하기</h2><p>구독해 두면 여기 마감일을 고쳤을 때 달력도 따라 바뀝니다.</p><div class=two><a class="alt line link" href="webcal://minjaelee-s2s.github.io/marathon-chase/deadlines.ics">아이폰·맥 달력</a><a class="alt line link" href="https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fminjaelee-s2s.github.io%2Fmarathon-chase%2Fdeadlines.ics">구글 달력</a></div></section>
@@ -89,9 +95,7 @@
 </main>
 
 <article id="board" class=doc>
-<h1 class=big>AI가 많이 답한 부천, 제한시간은 가장 짧습니다</h1><p class=lede>초보용 10km 대회를 물은 AI 답변 62개 중 <b>17개</b>가 부천국제10km를 댔습니다. 제한시간을 확인한 5곳 중 가장 많지만, 공식 제한시간은 1시간 30분으로 가장 짧습니다(대구, 경주와 같음).</p><p>AI 답변 62개 중 <a href="limit/">13개</a>가 걸어도 된다고 했지만, 몇 km까지인지 말한 답은 없었습니다. 이 대회들의 제한시간을 알려 준 답도 1번뿐입니다.</p><div class=wide><table class=ask><thead><tr><th scope=col>대회<th scope=col>공식 제한<th scope=col>AI 답변<th scope=col>걷는 거리</thead><tbody><tr><th scope=row><a href="race/bucheon/">부천</a><td><a href="https://www.bskrun.co.kr/faq.php">1시간 30분</a><td><a href="https://www.genrank.com/ko-kr/e/부천국제10km로드레이스">17개</a><td>1.3~3.3km<tr class=q><td colspan="4">“첫 10km 대회로는 부천국제 10km 로드레이스, 버닝런, 김대중 평화 마라톤을 추천해요.” <a href="https://www.genrank.com/ko-kr/e/부천국제10km로드레이스">Naver AI Tab, 12월 27일 주</a><tr><th scope=row><a href="race/gyeongju/">경주</a><td><a href="https://cherrymarathon.co.kr/info/index05.php">1시간 30분</a><td><a href="https://www.genrank.com/ko-kr/e/경주-벚꽃마라톤">8개</a><td>1.3~3.3km<tr><th scope=row><a href="race/daegu/">대구</a><td><a href="https://daegumarathon.daegu.go.kr/kor/index.do?menu_id=00001809">1시간 30분</a><td><a href="https://www.genrank.com/ko-kr/e/대구마라톤">6개</a><td>1.3~3.3km<tr class=q><td colspan="4">“10K 참가자가 따로 있어서 초보자가 부담 없이 뛰기 좋습니다.” <a href="https://www.genrank.com/ko-kr/e/대구마라톤">Claude Haiku 5.5, 12월 20일 주</a><tr><th scope=row><a href="race/incheon/">인천</a><td><a href="https://k-player.or.kr/incheon2027/rules">1시간 40분</a><td><a href="https://www.genrank.com/ko-kr/e/인천-k-마라톤">2개</a><td>3.3~5.5km<tr class=q><td colspan="4">“추천 이유: 봄 대회라 준비 기간을 넉넉히 잡고 싶은 초보에게 우선 추천해요.” <a href="https://www.genrank.com/ko-kr/e/인천-k-마라톤">GPT-6 Luna, 11월 1일 주</a><tr><th scope=row><a href="race/dadaepo/">부산</a><td><a href="https://dadaeporun.kr/sub02/sub02_14.php">2시간</a><td><a href="https://www.genrank.com/ko-kr/e/부산다대포마라톤">2개</a><td>7.3km~전부<tr class=q><td colspan="4">“5km·10km·하프 종목이 있어 처음엔 5km부터 참가하기 좋고, 다대포 해변 풍경을 즐길 수 있습니다.” <a href="https://www.genrank.com/ko-kr/e/부산다대포마라톤">GPT-6 Luna, 11월 29일 주</a></tbody></table></div><p class=src>거리는 시속 5km로 걷고 8km로 뛰는 사람의 예시로, 10% 느려질 때부터 지치지 않을 때까지입니다. AI 답변 수와 문장을 누르면 GenRank 원문이 열립니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a>, 2026년 11월 1일 주부터 12월 27일 주까지.</p><h2 class=big>AI가 인용한 655쪽 중 대회 홈페이지는 30쪽</h2>
-<p class=lede>접수일은 대회 홈페이지에 적혀 있습니다. 그런데 AI가 대회 이름을 댄 <b>339번</b> 중 그 대회 홈페이지를 인용한 것은 <b>29번</b>입니다.</p>
-<p class=src>출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com 질문 원문</a>, 질문 두 개의 답변 126개, 측정 주는 2026년 11월 1일 주부터 12월 27일 주까지. <a href="sources/">대회별로 보기</a></p>
+<h1 class=big>AI가 말한 대회 35번 중 31번은 제한 1시간 30분</h1><p class=lede>초보용 10km 대회를 물은 AI 답변 62개에 나온 횟수입니다. 부천·경주·대구가 <b>31번</b>이고, 시속 5km로 다 걸으면 2시간이라 30분 늦습니다. 제한시간을 확인한 5곳 중 3곳이 1시간 30분이라는 점도 함께 보세요.</p><p>AI 답변 62개 중 <a href="limit/">13개</a>가 걸어도 된다고 했지만, 몇 km까지인지 말한 답은 없었습니다. 이 대회들의 제한시간을 알려 준 답도 1번뿐입니다.</p><div class=wide><table class=ask><thead><tr><th scope=col>대회<th scope=col>공식 제한<th scope=col>AI 답변<th scope=col>걷는 거리</thead><tbody><tr><th scope=row><a href="race/bucheon/">부천</a><td><a href="https://www.bskrun.co.kr/faq.php">1시간 30분</a><td><a href="https://www.genrank.com/ko-kr/e/부천국제10km로드레이스">17개</a><td>1.3~3.3km<tr class=q><td colspan="4">“첫 10km 대회로는 부천국제 10km 로드레이스, 버닝런, 김대중 평화 마라톤을 추천해요.” <a href="https://www.genrank.com/ko-kr/e/부천국제10km로드레이스">Naver AI Tab, 12월 27일 주</a><tr><th scope=row><a href="race/gyeongju/">경주</a><td><a href="https://cherrymarathon.co.kr/info/index05.php">1시간 30분</a><td><a href="https://www.genrank.com/ko-kr/e/경주-벚꽃마라톤">8개</a><td>1.3~3.3km<tr><th scope=row><a href="race/daegu/">대구</a><td><a href="https://daegumarathon.daegu.go.kr/kor/index.do?menu_id=00001809">1시간 30분</a><td><a href="https://www.genrank.com/ko-kr/e/대구마라톤">6개</a><td>1.3~3.3km<tr class=q><td colspan="4">“10K 참가자가 따로 있어서 초보자가 부담 없이 뛰기 좋습니다.” <a href="https://www.genrank.com/ko-kr/e/대구마라톤">Claude Haiku 5.5, 12월 20일 주</a><tr><th scope=row><a href="race/incheon/">인천</a><td><a href="https://k-player.or.kr/incheon2027/rules">1시간 40분</a><td><a href="https://www.genrank.com/ko-kr/e/인천-k-마라톤">2개</a><td>3.3~5.5km<tr class=q><td colspan="4">“추천 이유: 봄 대회라 준비 기간을 넉넉히 잡고 싶은 초보에게 우선 추천해요.” <a href="https://www.genrank.com/ko-kr/e/인천-k-마라톤">GPT-6 Luna, 11월 1일 주</a><tr><th scope=row><a href="race/dadaepo/">부산</a><td><a href="https://dadaeporun.kr/sub02/sub02_14.php">2시간</a><td><a href="https://www.genrank.com/ko-kr/e/부산다대포마라톤">2개</a><td>7.3km~전부<tr class=q><td colspan="4">“5km·10km·하프 종목이 있어 처음엔 5km부터 참가하기 좋고, 다대포 해변 풍경을 즐길 수 있습니다.” <a href="https://www.genrank.com/ko-kr/e/부산다대포마라톤">GPT-6 Luna, 11월 29일 주</a></tbody></table></div><p class=src>거리는 시속 5km로 걷고 8km로 뛰는 사람의 예시로, 10% 느려질 때부터 지치지 않을 때까지입니다. AI 답변 수와 문장을 누르면 GenRank 원문이 열립니다. 출처: <a href="https://www.genrank.com/ko-kr/q/sports-best-general-6">GenRank.com</a>, 2026년 11월 1일 주부터 12월 27일 주까지.</p><p>AI가 인용한 655쪽 중 대회 홈페이지는 <a href="sources/">30쪽</a>입니다.</p>
 <p>접수가 대회 2~3개월 전에 열린다고 한 답변도 6개 있었습니다. 그때 가면 확인한 9곳 중 6곳은 정규 접수가 끝났습니다. <a href="when/">공식 날짜와 맞대어 보기</a></p>
 <p class=stale data-checked="2026-12-30" hidden></p>
 <section><h2>지금 신청할 수 있는 대회</h2><ul class=rows><li><div class=t><a class=nm href="race/bucheon/">부천국제10km</a><span class="state open" data-deadline="2027-01-06T16:00:00+09:00">1월 6일 16시 마감</span></div><p>10,000명 선착순이라 먼저 끝날 수 있습니다. AI 답변 62개 중 17개에 나왔습니다. AI 답변 9개는 마감일을 1월 6일로 말했고, 공식 날짜와 같습니다. <a href="https://www.genrank.com/ko-kr/e/부천국제10km로드레이스">GenRank 원문</a></p><li><div class=t><a class=nm href="race/polar/">북극곰 마라톤</a><span class="state open" data-deadline="2027-01-17T23:59:00+09:00">1월 17일 23시 59분 마감</span></div><p>조기 마감될 수 있습니다. AI 답변 62개 중 3개에 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/서울-북극곰-마라톤">GenRank 원문</a></p><li><div class=t><a class=nm href="race/incheon/">인천 K-마라톤</a><span class="state extra">추가 접수 중</span></div><p>취소와 미입금으로 생긴 자리를 추가로 받고 있습니다. AI 답변 62개 중 2개에 나왔습니다. AI 답변 1개는 정규 접수 마감일을 11월 12일로 말했고, 공식 날짜와 같습니다. AI 답변 1개는 정규 접수 마감일을 11월 30일로 말했고, 공식 날짜는 11월 12일입니다. <a href="https://www.genrank.com/ko-kr/e/인천-k-마라톤">GenRank 원문</a></p><li><div class=t><a class=nm href="race/dadaepo/">부산 다대포 마라톤</a><span class="state extra">추가 접수 중</span></div><p>추가 접수 중입니다. 남은 자리 수는 확인하지 못했습니다. AI 답변 62개 중 2개에 나왔습니다.  <a href="https://www.genrank.com/ko-kr/e/부산다대포마라톤">GenRank 원문</a></p></ul></section>

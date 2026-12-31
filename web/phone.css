@@ -1,12 +1,12 @@
 /* 폭과 높이에 따라 바뀌는 배치. 기본은 390px 휴대폰이고, 첫 HTML에 넣어 화면이 한 번에 자리를 잡게 한다. */
-@media (max-width:359px){#slow b{font-size:19px} #slow .th,#slow label{padding:0 4px;gap:3px;font-size:14px} #aiBox table{font-size:13px} #aiBox :is(th,td){padding-right:3px} .foot .alt{font-size:14px} #sample div{gap:6px} #sample b{font-size:18px} #sample a{font-size:12px}}
+@media (max-width:359px){#slow b{font-size:19px} #slow .th,#slow label{padding:0 4px;gap:3px;font-size:14px} #aiBox table{font-size:13px} #aiBox :is(th,td){padding-right:3px} .foot .alt{font-size:14px} #sample div{gap:6px} #sample b{font-size:18px} #sample a{font-size:12px} .foot #fact{font-size:22px} #fits li{gap:8px;font-size:15px}}
 @media (max-height:700px){
-  .head{height:calc(100svh - 64px);min-height:470px;padding-top:8px} .head h1{font-size:16px} #alarm{font-size:30px;margin:0 0 2px} #lead,#fact{font-size:14px;line-height:1.35} #mirror{margin-top:6px;min-height:150px}
+  .head{height:calc(100svh - 64px);min-height:470px;padding-top:8px} .head h1{font-size:16px} #alarm{font-size:30px;margin:0 0 2px} #lead{font-size:14px;line-height:1.35} #mirror{margin-top:6px;min-height:150px}
   .foot{padding-bottom:8px} .foot .go{min-height:56px;font-size:25px} .pick{column-gap:17px} .pick span{font-size:20px} .foot > p{font-size:12px;line-height:1.4} .foot .alt{min-height:44px}
   .hud b{font-size:50px}
 }
 /* 넓은 화면: 왼쪽은 거울, 오른쪽에 조작을 모은다 */
 @media (min-width:900px){
-  #intro{display:flex} .head{flex:1;height:100vh;position:sticky;top:0;padding:28px 44px} #alarm{font-size:60px} #lead,#fact{font-size:19px} 
+  #intro{display:flex} .head{flex:1;height:100vh;position:sticky;top:0;padding:28px 44px} #alarm{font-size:60px} #lead{font-size:19px}
   .foot{width:380px;padding:40px 32px 40px 0;align-content:center} .foot .go{margin-inline:0;min-height:96px;font-size:34px} .pick span{font-size:27px}
 }

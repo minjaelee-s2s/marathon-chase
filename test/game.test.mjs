@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { StepDetector, cadence, fleet, setup, tick } from "../docs/game.js";
+import { StepDetector, cadence, chase, fleet, setup, tick } from "../docs/game.js";
 
 // 60Hz 신호: 중력 + 걸음 충격 + 두 배 주파수 흔들림 + 잡음
 function count(spm, amp, sec = 30, hz = 60) {
@@ -96,3 +96,11 @@ const look = (spm, amp, swing) => {
   return [got.filter(v => !v).length / got.length, got.sort((a, b) => a - b)[got.length >> 1]];
 };
 test("뛰다가 화면을 보거나 팔을 흔들어도 0이 되지 않는다", () => { for (const spm of [145, 160, 180]) for (const amp of [6, 12]) for (const swing of [0, 2, 4]) { const [zero, v] = look(spm, amp, swing); assert.ok(zero < .05 && Math.abs(v / spm - 1) < .05, `${spm} ${amp} ${swing} ${zero} ${v}`); } });
+test("5초 재생에서 잡히는 대회가 걸어도 되는 거리 계산과 같다", () => {
+  const races = [90, 100, 120].map(limit => ({ limit }));
+  for (const w of [3.6, 4.5, 5.4]) for (const r of [5.8, 7.2, 9, 11]) for (let want = 1; want <= 10; want += .5) {
+    const end = chase(races, { w, r }, want, 1);
+    races.forEach((x, i) => { const late = ((10 - want) / r + want / w) * 60 - x.limit; if (Math.abs(late) > .3) { assert.equal(end.caught.includes(i), late > 0); assert.equal(mostWalk(x.limit, w, r) < want, late > 0); } });
+    let old = 0; for (let k = 0; k <= 1; k += .05) { const { km } = chase(races, { w, r }, want, k); assert.ok(km >= old - 1e-9 && km <= 10); old = km; }
+  }
+});
